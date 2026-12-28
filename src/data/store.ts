@@ -109,7 +109,14 @@ function cloneDefaultStore(): AppStoreData {
   };
 }
 
-function normalizeLegacyMediaSrc(evento: EventoItem): EventoItem {
+const BUNDLED_ASSET_VALUES = new Set<string>([
+  ASSETS.logo,
+  ASSETS.fotos,
+  ASSETS.videos,
+  ASSETS.cumpleanos,
+]);
+
+function normalizeMediaSrc(evento: EventoItem): EventoItem {
   if (!evento.mediaSrc) {
     return evento;
   }
@@ -123,19 +130,83 @@ function normalizeLegacyMediaSrc(evento: EventoItem): EventoItem {
   return evento;
 }
 
+function isValidStoreShape(value: unknown): value is AppStoreData {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Partial<AppStoreData>;
+  return Array.isArray(candidate.cultos) && Array.isArray(candidate.eventos);
+}
+
+export function buildPortableDatabaseJson(store: AppStoreData): AppStoreData {
+  return {
+    updatedAt: new Date().toISOString(),
+    cultos: store.cultos.map((c) => ({
+      ...c,
+      partes: Array.isArray(c.partes) ? c.partes.map((p) => ({ ...p })) : [],
+    })),
+    eventos: store.eventos.map((e) => {
+      const isBundledDefault = Boolean(e.mediaSrc && BUNDLED_ASSET_VALUES.has(e.mediaSrc));
+      return {
+        ...e,
+        // Keep data URLs and custom external image URLs; clear Vite-hashed default paths
+        // so data.json stays portable across rebuilds and automatically uses bundled defaults.
+        mediaSrc: isBundledDefault ? '' : e.mediaSrc || '',
+      };
+    }),
+  };
+}
+
+export function downloadDatabaseJson(store: AppStoreData): void {
+  const payload = buildPortableDatabaseJson(store);
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: 'application/json;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'data.json';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function parseDatabaseJson(rawText: string): { ok: true; data: AppStoreData } | { ok: false; error: string } {
+  try {
+    const parsed = JSON.parse(rawText) as unknown;
+    if (!isValidStoreShape(parsed)) {
+      return {
+        ok: false,
+        error: 'El archivo JSON debe contener las listas "cultos" y "eventos".',
+      };
+    }
+    return {
+      ok: true,
+      data: {
+        updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
+        cultos: parsed.cultos as CultoItem[],
+        eventos: (parsed.eventos as EventoItem[]).map(normalizeMediaSrc),
+      },
+    };
+  } catch {
+    return {
+      ok: false,
+      error: 'No se pudo leer el archivo. Verifica que sea un JSON válido.',
+    };
+  }
+}
+
 export function loadStore(): AppStoreData {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      const seeded = cloneDefaultStore();
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
-      return seeded;
+      return cloneDefaultStore();
     }
-    const parsed = JSON.parse(raw) as Partial<AppStoreData>;
-    if (parsed && Array.isArray(parsed.cultos) && Array.isArray(parsed.eventos)) {
+    const parsed = JSON.parse(raw) as unknown;
+    if (isValidStoreShape(parsed)) {
       return {
+        updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : undefined,
         cultos: parsed.cultos as CultoItem[],
-        eventos: (parsed.eventos as EventoItem[]).map(normalizeLegacyMediaSrc),
+        eventos: (parsed.eventos as EventoItem[]).map(normalizeMediaSrc),
       };
     }
   } catch {
@@ -175,6 +246,12 @@ export function getSafeExternalUrl(raw?: string): string | null {
   }
 }
 
+function parseTimestamp(iso?: string): number {
+  if (!iso) return 0;
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
 export function useChurchStore() {
   const [store, setStore] = useState<AppStoreData>(() => loadStore());
 
@@ -188,10 +265,52 @@ export function useChurchStore() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const persist = useCallback((next: AppStoreData): { ok: boolean; error?: string } => {
-    const result = saveStore(next);
+  // Load latest published database from ./data.json in the GitHub Pages repo
+  useEffect(() => {
+    let cancelled = false;
+
+    const syncRemoteDatabase = async () => {
+      try {
+        const res = await fetch('./data.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const remote = (await res.json()) as unknown;
+        if (cancelled || !isValidStoreShape(remote)) return;
+
+        const hasLocal = Boolean(window.localStorage.getItem(STORAGE_KEY));
+        const localCurrent = loadStore();
+        const remoteTime = parseTimestamp(remote.updatedAt);
+        const localTime = parseTimestamp(localCurrent.updatedAt);
+
+        // Apply remote data.json if there are no local edits yet or if the repo file is newer
+        if (!hasLocal || remoteTime > localTime) {
+          const next: AppStoreData = {
+            updatedAt: typeof remote.updatedAt === 'string' ? remote.updatedAt : undefined,
+            cultos: remote.cultos,
+            eventos: remote.eventos.map(normalizeMediaSrc),
+          };
+          saveStore(next);
+          if (!cancelled) {
+            setStore(next);
+          }
+        }
+      } catch {
+        // Offline or unavailable: keep local/default store silently
+      }
+    };
+
+    void syncRemoteDatabase();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const persist = useCallback((next: AppStoreData, stamp = true): { ok: boolean; error?: string } => {
+    const payload: AppStoreData = stamp
+      ? { ...next, updatedAt: new Date().toISOString() }
+      : next;
+    const result = saveStore(payload);
     if (result.ok) {
-      setStore(next);
+      setStore(payload);
     }
     return result;
   }, []);
@@ -274,6 +393,35 @@ export function useChurchStore() {
     [persist, store]
   );
 
+  const replaceStore = useCallback(
+    (next: AppStoreData) => {
+      return persist(next, true);
+    },
+    [persist]
+  );
+
+  const reloadFromRemote = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await fetch('./data.json', { cache: 'no-store' });
+      if (!res.ok) {
+        return { ok: false, error: 'No se encontró data.json en el servidor.' };
+      }
+      const remote = (await res.json()) as unknown;
+      if (!isValidStoreShape(remote)) {
+        return { ok: false, error: 'El archivo data.json remoto no tiene un formato válido.' };
+      }
+      const next: AppStoreData = {
+        updatedAt: typeof remote.updatedAt === 'string' ? remote.updatedAt : undefined,
+        cultos: remote.cultos,
+        eventos: remote.eventos.map(normalizeMediaSrc),
+      };
+      const saved = persist(next, false);
+      return saved.ok ? { ok: true } : saved;
+    } catch {
+      return { ok: false, error: 'No se pudo conectar con data.json.' };
+    }
+  }, [persist]);
+
   return {
     store,
     addCulto,
@@ -283,5 +431,7 @@ export function useChurchStore() {
     updateEvento,
     deleteEvento,
     restoreSectionDefaults,
+    replaceStore,
+    reloadFromRemote,
   };
 }

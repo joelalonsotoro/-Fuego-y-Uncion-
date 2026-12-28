@@ -35,4 +35,5 @@ export interface EventoItem {
 export interface AppStoreData {
   cultos: CultoItem[];
   eventos: EventoItem[];
+  updatedAt?: string;
 }

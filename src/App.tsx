@@ -32,6 +32,8 @@ export default function App() {
     updateEvento,
     deleteEvento,
     restoreSectionDefaults,
+    replaceStore,
+    reloadFromRemote,
   } = useChurchStore();
 
   useEffect(() => {
@@ -86,6 +88,7 @@ export default function App() {
 
         {route === 'administrador' && (
           <AdminPage
+            store={store}
             cultos={store.cultos}
             eventos={store.eventos}
             onAddCulto={addCulto}
@@ -95,6 +98,8 @@ export default function App() {
             onUpdateEvento={updateEvento}
             onDeleteEvento={deleteEvento}
             onRestoreSectionDefaults={restoreSectionDefaults}
+            onReplaceStore={replaceStore}
+            onReloadFromRemote={reloadFromRemote}
           />
         )}
       </main>

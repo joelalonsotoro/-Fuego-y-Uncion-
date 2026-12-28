@@ -1,9 +1,17 @@
 import { useRef, useState } from 'react';
-import { Pencil, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
-import { getSafeExternalUrl } from '../data/store';
-import type { AdminSection, CultoItem, EventoCategoria, EventoItem, ParteCulto } from '../types';
+import { Download, FileUp, Pencil, Plus, RefreshCw, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { downloadDatabaseJson, getSafeExternalUrl, parseDatabaseJson } from '../data/store';
+import type {
+  AdminSection,
+  AppStoreData,
+  CultoItem,
+  EventoCategoria,
+  EventoItem,
+  ParteCulto,
+} from '../types';
 
 interface AdminPageProps {
+  store: AppStoreData;
   cultos: CultoItem[];
   eventos: EventoItem[];
   onAddCulto: (item: CultoItem) => { ok: boolean; error?: string };
@@ -13,6 +21,8 @@ interface AdminPageProps {
   onUpdateEvento: (item: EventoItem) => { ok: boolean; error?: string };
   onDeleteEvento: (id: string) => { ok: boolean; error?: string };
   onRestoreSectionDefaults: (section: AdminSection) => { ok: boolean; error?: string };
+  onReplaceStore: (next: AppStoreData) => { ok: boolean; error?: string };
+  onReloadFromRemote: () => Promise<{ ok: boolean; error?: string }>;
 }
 
 const SECTION_TABS: { key: AdminSection; label: string }[] = [
@@ -88,6 +98,7 @@ const SECTION_CONFIG: Record<
 };
 
 export function AdminPage({
+  store,
   cultos,
   eventos,
   onAddCulto,
@@ -97,6 +108,8 @@ export function AdminPage({
   onUpdateEvento,
   onDeleteEvento,
   onRestoreSectionDefaults,
+  onReplaceStore,
+  onReloadFromRemote,
 }: AdminPageProps) {
   const [activeSection, setActiveSection] = useState<AdminSection>('cultos');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -117,8 +130,14 @@ export function AdminPage({
   const [existingMediaName, setExistingMediaName] = useState<string>('');
   const [statusMessage, setStatusMessage] = useState<string>('Listo');
   const [statusKind, setStatusKind] = useState<'idle' | 'ok' | 'error'>('idle');
+  const [dbFeedback, setDbFeedback] = useState<{ text: string; kind: 'idle' | 'ok' | 'error' }>({
+    text: '',
+    kind: 'idle',
+  });
+  const [syncingRemote, setSyncingRemote] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const importJsonRef = useRef<HTMLInputElement>(null);
 
   const cfg = SECTION_CONFIG[activeSection];
   const isCultos = activeSection === 'cultos';
@@ -329,9 +348,66 @@ export function AdminPage({
     setStatusKind('ok');
   };
 
+  const handleDownloadJson = () => {
+    downloadDatabaseJson(store);
+    setDbFeedback({
+      text: 'data.json descargado. Súbelo como docs/data.json en tu repositorio.',
+      kind: 'ok',
+    });
+  };
+
+  const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const raw = typeof ev.target?.result === 'string' ? ev.target.result : '';
+      const parsed = parseDatabaseJson(raw);
+      if (!parsed.ok) {
+        setDbFeedback({ text: parsed.error, kind: 'error' });
+        return;
+      }
+      const saved = onReplaceStore(parsed.data);
+      if (!saved.ok) {
+        setDbFeedback({ text: saved.error || 'No se pudo guardar la importación.', kind: 'error' });
+        return;
+      }
+      resetForm();
+      setDbFeedback({
+        text: `Importado (${parsed.data.cultos.length} cultos · ${parsed.data.eventos.length} eventos).`,
+        kind: 'ok',
+      });
+    };
+    reader.onerror = () => {
+      setDbFeedback({ text: 'No se pudo leer el archivo seleccionado.', kind: 'error' });
+    };
+    reader.readAsText(file, 'utf-8');
+    e.target.value = '';
+  };
+
+  const handleSyncRemote = async () => {
+    setSyncingRemote(true);
+    const res = await onReloadFromRemote();
+    setSyncingRemote(false);
+    if (!res.ok) {
+      setDbFeedback({ text: res.error || 'No se pudo sincronizar.', kind: 'error' });
+      return;
+    }
+    resetForm();
+    setDbFeedback({ text: 'Sincronizado con docs/data.json.', kind: 'ok' });
+  };
+
   const displayFileName = selectedFile
     ? selectedFile.name
     : existingMediaName || 'Seleccionar archivo local';
+
+  const lastUpdatedLabel = store.updatedAt
+    ? new Date(store.updatedAt).toLocaleDateString('es-ES', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -671,6 +747,81 @@ export function AdminPage({
               )}
             </div>
           </form>
+
+          {/* GitHub Pages JSON Database */}
+          <div className="glass-surface mt-2 flex flex-col gap-3 rounded-2xl p-5 shadow-sm">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="font-display text-base font-semibold text-[#F2F4FF]">
+                  Base de datos (GitHub Pages)
+                </h2>
+                <span className="font-mono text-xs text-[#B8BCE0] tabular-nums">
+                  data.json
+                </span>
+              </div>
+              <p className="text-[13px] leading-relaxed text-[#B8BCE0] text-pretty">
+                Descarga todos los cultos y eventos actuales y sube este archivo como{' '}
+                <code className="font-mono text-xs text-[#F2F4FF]">docs/data.json</code> en tu
+                repositorio para actualizar la página pública.
+              </p>
+              {lastUpdatedLabel && (
+                <span className="text-xs text-[#7E84B3] tabular-nums">
+                  {cultos.length} cultos · {eventos.length} eventos · Actualizado {lastUpdatedLabel}
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleDownloadJson}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-5 text-sm font-semibold text-white transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2F4FF]"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>Descargar data.json</span>
+            </button>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => importJsonRef.current?.click()}
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#1C2147] px-3 text-xs font-semibold text-[#F2F4FF] whitespace-nowrap transition-colors hover:bg-[#262C5C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
+              >
+                <FileUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Importar .json</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSyncRemote()}
+                disabled={syncingRemote}
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#1C2147] px-3 text-xs font-semibold text-[#F2F4FF] whitespace-nowrap transition-colors hover:bg-[#262C5C] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 shrink-0 ${syncingRemote ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{syncingRemote ? 'Cargando...' : 'Cargar del repo'}</span>
+              </button>
+              <input
+                ref={importJsonRef}
+                type="file"
+                accept=".json,application/json"
+                className="sr-only"
+                onChange={handleImportJson}
+              />
+            </div>
+
+            {dbFeedback.text && (
+              <p
+                role="status"
+                aria-live="polite"
+                className={`text-xs font-medium ${
+                  dbFeedback.kind === 'error' ? 'text-[#FB7185]' : 'text-[#93C5FD]'
+                }`}
+              >
+                {dbFeedback.text}
+              </p>
+            )}
+          </div>
         </section>
 
         {/* Published List */}
