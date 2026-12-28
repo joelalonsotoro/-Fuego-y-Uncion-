@@ -1,0 +1,6 @@
+{
+  "name": "Fuego y Unción",
+  "description": "Aplicación comunitaria de la iglesia Fuego y Unción con horarios de cultos, eventos, galería de fotos y videos, cumpleaños y panel de administración.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #3B82F6;
+  --color-dark-background: #08091A;
+  --color-dark-surface: #08091A;
+  --color-dark-surface-lowest: #11142D;
+  --color-dark-surface-low: #141836;
+  --color-dark-surface-container: #1C2147;
+  --color-dark-surface-high: #262C5C;
+  --color-dark-primary: #F2F4FF;
+  --color-dark-on-surface: #F2F4FF;
+  --color-dark-on-surface-variant: #B8BCE0;
+  --color-dark-outline: #7E84B3;
+  --color-dark-outline-variant: #2D3366;
+  --color-dark-error: #FB7185;
+
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    background-color: #08091A;
+    color: #F2F4FF;
+    font-family: var(--font-body);
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #08091A;
+    color: #F2F4FF;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+@keyframes orbFloatA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(32px, 40px, 0) scale(1.08);
+  }
+}
+
+@keyframes orbFloatB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-36px, -28px, 0) scale(1.1);
+  }
+}
+
+@keyframes orbFloatC {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -32px, 0) scale(1.06);
+  }
+}
+
+@keyframes rippleWave {
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(68px);
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: transform 420ms cubic-bezier(0.2, 0, 0, 1), opacity 300ms ease-out;
+}
+
+.ambient-orb-1 {
+  width: min(48vw, 480px);
+  height: min(48vw, 480px);
+  bottom: -100px;
+  left: -40px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.48) 0%, rgba(30, 58, 138, 0) 72%);
+  animation: orbFloatA 12s ease-in-out infinite;
+}
+
+.ambient-orb-2 {
+  width: min(44vw, 440px);
+  height: min(44vw, 440px);
+  top: 80px;
+  right: -90px;
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.36) 0%, rgba(244, 63, 94, 0) 72%);
+  animation: orbFloatB 15s ease-in-out infinite;
+}
+
+.ambient-orb-3 {
+  width: min(42vw, 420px);
+  height: min(42vw, 420px);
+  top: 34%;
+  left: -100px;
+  background: radial-gradient(circle, rgba(147, 51, 234, 0.38) 0%, rgba(147, 51, 234, 0) 72%);
+  animation: orbFloatC 14s ease-in-out infinite;
+}
+
+.ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple-wave {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(242, 244, 255, 0.34) 0%, rgba(59, 130, 246, 0.18) 55%, rgba(59, 130, 246, 0) 75%);
+  transform: scale(0);
+  opacity: 1;
+  animation: rippleWave 520ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+.modal-enter {
+  animation: modalEnter 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.glass-surface {
+  background-color: rgba(17, 20, 45, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-island {
+  background-color: rgba(17, 20, 45, 0.76);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(184, 188, 224, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb {
+    animation: none;
+    transition: none;
+  }
+  .ripple-wave {
+    display: none;
+  }
+  .modal-enter {
+    animation: none;
+  }
+}

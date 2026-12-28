@@ -1,0 +1,909 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administrador — Fuego y Unción</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5891b95fe94301c7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#3B82F6',
+        'on-accent': '#1E1E1E',
+        'light-primary': '#111111',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1C1C1E',
+        'light-on-primary-container': '#E5E5EA',
+        'light-secondary': '#5F5E5E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E5E5EA',
+        'light-on-secondary-container': '#1C1C1E',
+        'light-error': '#FF3B30',
+        'light-on-error': '#212121',
+        'light-background': '#F2F2F7',
+        'light-on-background': '#1C1C1E',
+        'light-surface': '#F2F2F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F2F7',
+        'light-surface-container': '#E5E5EA',
+        'light-surface-container-high': '#D1D1D6',
+        'light-on-surface': '#1C1C1E',
+        'light-on-surface-variant': '#48484A',
+        'light-outline': '#6C6C70',
+        'light-outline-variant': '#D1D1D6',
+        'dark-primary': '#F2F4FF',
+        'dark-on-primary': '#08091A',
+        'dark-primary-container': '#1A1F46',
+        'dark-on-primary-container': '#E4E7FF',
+        'dark-secondary': '#B8BCE0',
+        'dark-on-secondary': '#08091A',
+        'dark-secondary-container': '#1F244D',
+        'dark-on-secondary-container': '#E4E7FF',
+        'dark-error': '#FB7185',
+        'dark-on-error': '#1A050A',
+        'dark-background': '#08091A',
+        'dark-on-background': '#F2F4FF',
+        'dark-surface': '#08091A',
+        'dark-surface-container-lowest': '#11142D',
+        'dark-surface-container-low': '#141836',
+        'dark-surface-container': '#1C2147',
+        'dark-surface-container-high': '#262C5C',
+        'dark-on-surface': '#F2F4FF',
+        'dark-on-surface-variant': '#B8BCE0',
+        'dark-outline': '#7E84B3',
+        'dark-outline-variant': '#2D3366',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '22px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'title-lg': ['17px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '21px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '21px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes orbFloatA {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(28px, 36px, 0) scale(1.08); }
+    }
+    @keyframes orbFloatB {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(-32px, -24px, 0) scale(1.1); }
+    }
+    @keyframes orbFloatC {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(20px, -30px, 0) scale(1.06); }
+    }
+    .ambient-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(52px);
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: transform 420ms cubic-bezier(0.2, 0, 0, 1), opacity 300ms ease-out;
+    }
+    .ambient-orb-1 {
+      width: 320px;
+      height: 320px;
+      bottom: -40px;
+      left: 10px;
+      background: radial-gradient(circle, rgba(37, 99, 235, 0.52) 0%, rgba(30, 58, 138, 0) 72%);
+      animation: orbFloatA 12s ease-in-out infinite;
+    }
+    .ambient-orb-2 {
+      width: 300px;
+      height: 300px;
+      top: 140px;
+      right: -70px;
+      background: radial-gradient(circle, rgba(244, 63, 94, 0.44) 0%, rgba(244, 63, 94, 0) 72%);
+      animation: orbFloatB 15s ease-in-out infinite;
+    }
+    .ambient-orb-3 {
+      width: 290px;
+      height: 290px;
+      top: 320px;
+      left: -80px;
+      background: radial-gradient(circle, rgba(147, 51, 234, 0.46) 0%, rgba(147, 51, 234, 0) 72%);
+      animation: orbFloatC 14s ease-in-out infinite;
+    }
+    .ripple-host { position: relative; overflow: hidden; }
+    .ripple-wave {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(242, 244, 255, 0.38) 0%, rgba(59, 130, 246, 0.22) 55%, rgba(59, 130, 246, 0) 75%);
+      transform: scale(0);
+      opacity: 1;
+      animation: rippleWave 520ms cubic-bezier(0.2, 0, 0, 1) forwards;
+    }
+    @keyframes rippleWave {
+      to { transform: scale(2.6); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-orb { animation: none; transition: none; }
+      .ripple-wave { display: none; }
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <div id="administrador" class="relative overflow-x-hidden min-h-screen w-full max-w-md mx-auto bg-dark-surface flex flex-col">
+
+    <!-- Fondo animado de colores reactivo a la interacción -->
+    <div id="ambient-bg" aria-hidden="true" class="pointer-events-none fixed inset-0 z-0 max-w-md mx-auto overflow-hidden">
+      <div class="ambient-orb ambient-orb-1" data-orb="1"></div>
+      <div class="ambient-orb ambient-orb-2" data-orb="2"></div>
+      <div class="ambient-orb ambient-orb-3" data-orb="3"></div>
+    </div>
+
+    <!-- Header estilo Isla con Efecto Glass -->
+    <div class="sticky top-4 z-20 px-page-margin pt-gutter-lg pb-gutter-sm">
+      <header class="px-gutter-md py-gutter-sm rounded-full bg-dark-surface-container-lowest/75 backdrop-blur-xl border border-dark-surface-container-lowest/90 shadow-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../inicio/Inicio.html" aria-label="Volver a Inicio" class="w-10 h-10 rounded-full bg-dark-surface-container/80 text-dark-on-surface flex items-center justify-center shrink-0 hover:bg-dark-surface-container-high transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+          </a>
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDcjq7SzQyW9kZ2pBtp1zywVp9OE8zs6wZ0CtVu8PiYwgzI4bCan1XmFT4D1crrMrEA2LlqiHvKnpuUrmjLDE3eqQCg8_Ys3_xyJ_h0J8mTsKqRhAD36DcXcgkFlzHZeBx2hA7HERF8ABLV6BdlmmK1xDQ_4-mYnYSotVVuNpLy5Bgu6Uyc8HLul_k-1hlmbNeGJ_oo-rM6KIjWhk9PGh61KKGei06-1HwCtDuxcmbcfUaVysYYwNH1h00" alt="Logo de Fuego y Unción" class="w-10 h-10 rounded-full object-cover shadow-sm shrink-0" data-stitch-original-src="aab11bf0e9eccb24===../../uploads/gemini_generated_image_6c17b457ca0f9b90-85dc49.png">
+          <div class="flex flex-col">
+            <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Panel de gestión</span>
+            <h1 class="font-headline text-headline-md text-dark-on-surface text-balance" data-design-text-token="headline-md">Administrador</h1>
+          </div>
+        </div>
+      </header>
+    </div>
+
+    <!-- Contenido Principal -->
+    <main class="relative z-10 flex-1 px-page-margin pt-gutter-md pb-gutter-xl flex flex-col gap-gutter-lg">
+
+      <!-- Selector de Sección a Gestionar -->
+      <div role="tablist" aria-label="Secciones a gestionar" class="flex items-center gap-gutter-xs p-gutter-xs rounded-full bg-dark-surface-container-lowest/80 backdrop-blur-md shadow-sm">
+        <button type="button" role="tab" aria-selected="true" data-section="cultos" class="flex-1 py-gutter-sm px-gutter-xs rounded-full bg-dark-surface-container text-dark-primary font-label text-label-sm transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <span data-design-text-token="label-sm">Cultos</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-section="fotos" class="flex-1 py-gutter-sm px-gutter-xs rounded-full text-dark-on-surface-variant hover:text-dark-primary font-label text-label-sm transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <span data-design-text-token="label-sm">Fotos</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-section="videos" class="flex-1 py-gutter-sm px-gutter-xs rounded-full text-dark-on-surface-variant hover:text-dark-primary font-label text-label-sm transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <span data-design-text-token="label-sm">Videos</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-section="cumpleanos" class="flex-1 py-gutter-sm px-gutter-xs rounded-full text-dark-on-surface-variant hover:text-dark-primary font-label text-label-sm transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <span data-design-text-token="label-sm">Cumpleaños</span>
+        </button>
+      </div>
+
+      <!-- Formulario de Publicación -->
+      <section aria-labelledby="titulo-publicar" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-baseline justify-between gap-gutter-sm px-gutter-xs">
+          <h2 id="titulo-publicar" class="font-title text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Publicar nuevo culto</h2>
+          <span id="estado-guardado" class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Listo</span>
+        </div>
+
+        <form id="admin-form" class="w-full rounded-md bg-dark-surface-container-lowest/80 backdrop-blur-md p-gutter-lg flex flex-col gap-gutter-md shadow-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="campo-titulo" id="label-titulo" class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Nombre del culto</label>
+            <input id="campo-titulo" type="text" required placeholder="Ej. Culto de Oración" class="w-full rounded-sm bg-dark-surface-container-low/90 border border-dark-outline-variant/80 px-gutter-md py-gutter-sm font-body text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-accent focus:ring-0">
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="campo-fecha" class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Fecha</label>
+              <input id="campo-fecha" type="text" required placeholder="Ej. Martes, 5 ene" class="w-full rounded-sm bg-dark-surface-container-low/90 border border-dark-outline-variant/80 px-gutter-md py-gutter-sm font-body text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-accent focus:ring-0">
+            </div>
+
+            <div id="grupo-hora" class="flex flex-col gap-gutter-xs">
+              <label for="campo-hora" class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Hora</label>
+              <input id="campo-hora" type="text" placeholder="Ej. 8:00 PM" class="w-full rounded-sm bg-dark-surface-container-low/90 border border-dark-outline-variant/80 px-gutter-md py-gutter-sm font-mono text-mono-md text-dark-on-surface placeholder:text-dark-outline focus:border-accent focus:ring-0">
+            </div>
+          </div>
+
+          <div id="grupo-partes" class="flex flex-col gap-gutter-sm">
+            <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Personas con parte</span>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="parte-nombre" class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Nombre</label>
+                <input id="parte-nombre" type="text" placeholder="Ej. Hna. Laura" class="w-full rounded-sm bg-dark-surface-container-low/90 border border-dark-outline-variant/80 px-gutter-md py-gutter-sm font-body text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-accent focus:ring-0">
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="parte-rol" class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Rol</label>
+                <input id="parte-rol" type="text" placeholder="Ej. Dirección" class="w-full rounded-sm bg-dark-surface-container-low/90 border border-dark-outline-variant/80 px-gutter-md py-gutter-sm font-body text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-accent focus:ring-0">
+              </div>
+            </div>
+            <button type="button" id="btn-anadir-parte" class="w-full rounded-full bg-dark-surface-container text-dark-on-surface py-gutter-sm px-gutter-md font-label text-label-sm flex items-center justify-center gap-gutter-xs hover:bg-dark-surface-container-high transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">add</span>
+              <span data-design-text-token="label-sm">Añadir parte</span>
+            </button>
+            <ul id="lista-partes" class="flex flex-col gap-gutter-xs"></ul>
+          </div>
+
+          <div id="grupo-detalle" hidden class="flex flex-col gap-gutter-xs">
+            <label for="campo-detalle" id="label-detalle" class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Descripción</label>
+            <textarea id="campo-detalle" rows="2" placeholder="Describe brevemente..." class="w-full rounded-sm bg-dark-surface-container-low/90 border border-dark-outline-variant/80 px-gutter-md py-gutter-sm font-body text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-accent focus:ring-0"></textarea>
+          </div>
+
+          <div id="grupo-media" class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Adjuntar contenido</span>
+              <div role="tablist" aria-label="Origen del archivo" class="inline-grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded-full bg-dark-surface-container-low/90">
+                <button type="button" role="tab" aria-selected="true" data-source-mode="archivo" class="px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container text-dark-primary font-label text-label-sm transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                  <span data-design-text-token="label-sm">Archivo local</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-source-mode="link" class="px-gutter-sm py-gutter-xs rounded-full text-dark-on-surface-variant hover:text-dark-primary font-label text-label-sm transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                  <span data-design-text-token="label-sm">Link de página</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="panel-archivo">
+              <label for="campo-archivo" class="w-full rounded-sm bg-dark-surface-container-low/90 border border-dashed border-dark-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm cursor-pointer hover:border-accent transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm text-dark-on-surface-variant">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload_file</span>
+                  <span id="nombre-archivo" class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">Seleccionar archivo local</span>
+                </span>
+                <span class="font-label text-label-sm text-dark-primary shrink-0" data-design-text-token="label-sm">Examinar</span>
+              </label>
+              <input id="campo-archivo" type="file" accept="image/*,video/*,.pdf" class="sr-only">
+            </div>
+
+            <div id="panel-link" hidden>
+              <label for="campo-link" class="sr-only">Link de la página</label>
+              <input id="campo-link" type="url" placeholder="https://ejemplo.com/recurso" class="w-full rounded-sm bg-dark-surface-container-low/90 border border-dark-outline-variant/80 px-gutter-md py-gutter-sm font-body text-body-md text-dark-on-surface placeholder:text-dark-outline focus:border-accent focus:ring-0">
+            </div>
+          </div>
+
+          <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full rounded-full bg-dark-primary text-dark-surface py-gutter-md px-gutter-lg font-label text-label-lg flex items-center justify-center gap-gutter-sm shadow-sm hover:opacity-90 transition-opacity duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">publish</span>
+            <span id="texto-publicar" data-design-text-token="label-lg">Publicar culto</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Lista de Elementos Publicados -->
+      <section aria-labelledby="titulo-gestionar" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-baseline justify-between gap-gutter-sm px-gutter-xs">
+          <h2 id="titulo-gestionar" class="font-title text-title-lg text-dark-on-surface" data-design-text-token="title-lg">Publicados actualmente</h2>
+          <span id="contador-items" class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">3</span>
+        </div>
+
+        <div id="lista-admin" class="flex flex-col gap-gutter-md">
+
+          <!-- Cultos iniciales -->
+          <article data-item-section="cultos" class="w-full rounded-md bg-dark-surface-container-lowest/80 backdrop-blur-md p-gutter-lg flex items-start justify-between gap-gutter-md shadow-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Culto de Oración</h3>
+                <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">8:00 PM</span>
+              </div>
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Martes, 29 dic</span>
+              <p class="font-body text-body-md text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">Laura Méndez (Dirección), Ministerio Emmanuel (Alabanza), Carlos Rivera (Oración), Ptr. David Morales (Palabra)</p>
+            </div>
+            <button type="button" data-delete-btn aria-label="Eliminar Culto de Oración" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container text-dark-on-surface font-label text-label-sm hover:bg-dark-surface-container-high transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">delete</span>
+              <span data-design-text-token="label-sm">Eliminar</span>
+            </button>
+          </article>
+
+          <article data-item-section="cultos" class="w-full rounded-md bg-dark-surface-container-lowest/80 backdrop-blur-md p-gutter-lg flex items-start justify-between gap-gutter-md shadow-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Culto de Enseñanza</h3>
+                <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">8:00 PM</span>
+              </div>
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Jueves, 31 dic</span>
+              <p class="font-body text-body-md text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">Mateo Torres (Dirección), Sofía Vargas (Alabanza), Elena Cruz (Lectura), Ptra. Marta Morales (Enseñanza)</p>
+            </div>
+            <button type="button" data-delete-btn aria-label="Eliminar Culto de Enseñanza" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container text-dark-on-surface font-label text-label-sm hover:bg-dark-surface-container-high transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">delete</span>
+              <span data-design-text-token="label-sm">Eliminar</span>
+            </button>
+          </article>
+
+          <article data-item-section="cultos" class="w-full rounded-md bg-dark-surface-container-lowest/80 backdrop-blur-md p-gutter-lg flex items-start justify-between gap-gutter-md shadow-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Culto Dominical</h3>
+                <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">9:30 AM</span>
+              </div>
+              <span class="font-label text-label-sm text-dark-on-surface-variant" data-design-text-token="label-sm">Domingo, 3 ene</span>
+              <p class="font-body text-body-md text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">Andrés Navarro (Dirección), Coro Fuego y Unción (Alabanza), Lucía Peña (Ofrendas), Ptr. David Morales (Predicación)</p>
+            </div>
+            <button type="button" data-delete-btn aria-label="Eliminar Culto Dominical" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container text-dark-on-surface font-label text-label-sm hover:bg-dark-surface-container-high transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">delete</span>
+              <span data-design-text-token="label-sm">Eliminar</span>
+            </button>
+          </article>
+
+          <!-- Fotos iniciales -->
+          <article hidden data-item-section="fotos" class="w-full rounded-md bg-dark-surface-container-lowest/80 backdrop-blur-md p-gutter-lg flex items-start justify-between gap-gutter-md shadow-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Galería: Noche de Adoración</h3>
+              <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">27 dic 2026</span>
+              <p class="font-body text-body-md text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">Revive los momentos más especiales de nuestro último encuentro en el templo.</p>
+            </div>
+            <button type="button" data-delete-btn aria-label="Eliminar Galería: Noche de Adoración" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container text-dark-on-surface font-label text-label-sm hover:bg-dark-surface-container-high transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">delete</span>
+              <span data-design-text-token="label-sm">Eliminar</span>
+            </button>
+          </article>
+
+          <!-- Videos iniciales -->
+          <article hidden data-item-section="videos" class="w-full rounded-md bg-dark-surface-container-lowest/80 backdrop-blur-md p-gutter-lg flex items-start justify-between gap-gutter-md shadow-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Resumen: Culto de Nochebuena</h3>
+              <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">24 dic 2026</span>
+              <p class="font-body text-body-md text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">Mira el mensaje completo y los cantos especiales de nuestra celebración navideña.</p>
+            </div>
+            <button type="button" data-delete-btn aria-label="Eliminar Resumen: Culto de Nochebuena" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container text-dark-on-surface font-label text-label-sm hover:bg-dark-surface-container-high transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">delete</span>
+              <span data-design-text-token="label-sm">Eliminar</span>
+            </button>
+          </article>
+
+          <!-- Cumpleaños iniciales -->
+          <article hidden data-item-section="cumpleanos" class="w-full rounded-md bg-dark-surface-container-lowest/80 backdrop-blur-md p-gutter-lg flex items-start justify-between gap-gutter-md shadow-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Cumpleaños de esta semana</h3>
+              <span class="font-label text-label-sm text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">28 dic 2026</span>
+              <p class="font-body text-body-md text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">Celebramos la vida de Hna. Sofía Vargas (29 dic) y Hno. Mateo Torres (2 ene).</p>
+            </div>
+            <button type="button" data-delete-btn aria-label="Eliminar Cumpleaños de esta semana" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container text-dark-on-surface font-label text-label-sm hover:bg-dark-surface-container-high transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">delete</span>
+              <span data-design-text-token="label-sm">Eliminar</span>
+            </button>
+          </article>
+
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script data-stitch-original-script="3ca8f372cf90b5d2===../../images/evento_fotos.jpg|||134cd1b8786b6ca5===../../images/evento_video.jpg|||e4a6a5c20a86e7da===../../images/evento_cumpleanos.jpg">
+    (function () {
+      var activeSection = 'cultos';
+      var tabs = document.querySelectorAll('[role="tab"][data-section]');
+      var lista = document.getElementById('lista-admin');
+      var contador = document.getElementById('contador-items');
+      var form = document.getElementById('admin-form');
+      var tituloPublicar = document.getElementById('titulo-publicar');
+      var labelTitulo = document.getElementById('label-titulo');
+      var campoTitulo = document.getElementById('campo-titulo');
+      var campoFecha = document.getElementById('campo-fecha');
+      var grupoHora = document.getElementById('grupo-hora');
+      var campoHora = document.getElementById('campo-hora');
+      var grupoPartes = document.getElementById('grupo-partes');
+      var parteNombre = document.getElementById('parte-nombre');
+      var parteRol = document.getElementById('parte-rol');
+      var btnAnadirParte = document.getElementById('btn-anadir-parte');
+      var listaPartes = document.getElementById('lista-partes');
+      var grupoDetalle = document.getElementById('grupo-detalle');
+      var labelDetalle = document.getElementById('label-detalle');
+      var campoDetalle = document.getElementById('campo-detalle');
+      var textoPublicar = document.getElementById('texto-publicar');
+      var estadoGuardado = document.getElementById('estado-guardado');
+      var partesAgregadas = [];
+
+      var sectionConfig = {
+        cultos: {
+          heading: 'Publicar nuevo culto',
+          titleLabel: 'Nombre del culto',
+          titlePlaceholder: 'Ej. Culto de Oración',
+          datePlaceholder: 'Ej. Martes, 5 ene',
+          showHora: true,
+          detailLabel: 'Personas con parte y rol',
+          detailPlaceholder: '',
+          buttonText: 'Publicar culto'
+        },
+        fotos: {
+          heading: 'Publicar galería de fotos',
+          titleLabel: 'Título de publicación',
+          titlePlaceholder: 'Ej. Galería: Vigilia de Año Nuevo',
+          datePlaceholder: 'Ej. 1 ene 2027',
+          showHora: false,
+          detailLabel: 'Descripción',
+          detailPlaceholder: 'Describe brevemente las fotos de este evento...',
+          buttonText: 'Publicar fotos'
+        },
+        videos: {
+          heading: 'Publicar video',
+          titleLabel: 'Título de publicación',
+          titlePlaceholder: 'Ej. Predicación del Domingo',
+          datePlaceholder: 'Ej. 3 ene 2027',
+          showHora: false,
+          detailLabel: 'Descripción',
+          detailPlaceholder: 'Describe el mensaje o momento del video...',
+          buttonText: 'Publicar video'
+        },
+        cumpleanos: {
+          heading: 'Publicar cumpleaños',
+          titleLabel: 'Título de publicación',
+          titlePlaceholder: 'Ej. Cumpleaños de enero',
+          datePlaceholder: 'Ej. 4 ene 2027',
+          showHora: false,
+          detailLabel: 'Descripción',
+          detailPlaceholder: 'Nombres y fechas de quienes celebran esta semana...',
+          buttonText: 'Publicar cumpleaños'
+        }
+      };
+
+      var STORAGE_KEY = 'fuego_uncion_data_v1';
+      var DEFAULT_STORE = {
+        cultos: [
+          {
+            id: 'c1',
+            nombre: 'Culto de Oración',
+            fecha: 'Martes, 29 dic',
+            hora: '8:00 PM',
+            partes: [
+              { nombre: 'Hna. Laura Méndez', rol: 'Dirección' },
+              { nombre: 'Ministerio Emmanuel', rol: 'Alabanza' },
+              { nombre: 'Hno. Carlos Rivera', rol: 'Oración inicial' },
+              { nombre: 'Ptr. David Morales', rol: 'Palabra' }
+            ]
+          },
+          {
+            id: 'c2',
+            nombre: 'Culto de Enseñanza',
+            fecha: 'Jueves, 31 dic',
+            hora: '8:00 PM',
+            partes: [
+              { nombre: 'Hno. Mateo Torres', rol: 'Dirección' },
+              { nombre: 'Sofía Vargas', rol: 'Alabanza' },
+              { nombre: 'Hna. Elena Cruz', rol: 'Lectura bíblica' },
+              { nombre: 'Ptra. Marta Morales', rol: 'Enseñanza' }
+            ]
+          },
+          {
+            id: 'c3',
+            nombre: 'Culto Dominical',
+            fecha: 'Domingo, 3 ene',
+            hora: '9:30 AM',
+            partes: [
+              { nombre: 'Hno. Andrés Navarro', rol: 'Dirección' },
+              { nombre: 'Coro Fuego y Unción', rol: 'Alabanza' },
+              { nombre: 'Hna. Lucía Peña', rol: 'Ofrendas' },
+              { nombre: 'Ptr. David Morales', rol: 'Predicación' }
+            ]
+          }
+        ],
+        eventos: [
+          {
+            id: 'e1',
+            categoria: 'fotos',
+            titulo: 'Galería: Noche de Adoración',
+            fecha: '27 dic 2026',
+            descripcion: 'Revive los momentos más especiales de nuestro último encuentro en el templo junto a toda la congregación.',
+            mediaSrc: 'https://lh3.googleusercontent.com/aida/ALJJyrC39BgKg6agzBtCfNxBhmXgZJdCdbdjeCkbBwSjmNA6oPK2Jxy80YvUNldds1oorEhfxPKgekXv6-rF5CALb3DCDXYhmZZYZZ1k00lbNAMfJUcTnZobtIHKoCSYF0ftn8pooAn0OWnXJ2s0UybtJU5-H12Gn5wbpNNMGvbBjeuzXL4-A2KN-A7JlsUuIwHNvNKLGc3QrSOdaGKsmrRSrhNU5tAqZZhKOgP9fFLwQp7scytxYie5',
+            mediaLink: ''
+          },
+          {
+            id: 'e2',
+            categoria: 'videos',
+            titulo: 'Resumen: Culto de Nochebuena',
+            fecha: '24 dic 2026',
+            descripcion: 'Mira el mensaje completo y los cantos especiales de nuestra celebración navideña en familia.',
+            mediaSrc: 'https://lh3.googleusercontent.com/aida/ALJJyrAHLAD_soPRl0BvxSVq_eVNN3oWG4VkGJyIELaE85raFFv50Oxdnkd_8oDzGUQh3qYAtbFxMsq8tRZ0F5RYDaIfeD9WwwCijWeItkq-_L3D259WBHSvLu8sUwJacAw8TZTL3TcdX_aKb2OP5g5n_pKnTKpnKHN4CeBptis9GxozhjmK14nuqMtMIsoJ86_u8RUGGzeIMf18ctdjkb4h3aw5IS87oQ9E6KTzd9oR-H5fYF8yx2Y',
+            mediaLink: ''
+          },
+          {
+            id: 'e3',
+            categoria: 'cumpleanos',
+            titulo: 'Cumpleaños de esta semana',
+            fecha: '28 dic 2026',
+            descripcion: 'Celebramos con alegría la vida de Hna. Sofía Vargas (29 dic) y Hno. Mateo Torres (2 ene). ¡Dios los bendiga!',
+            mediaSrc: 'https://lh3.googleusercontent.com/aida/ALJJyrDcZs624ecP6MKo30e6hUIGUUiVMpzU73pMiiHZACTe2QA9Qlvfuca165LquaUcxXnmNVlcG3_xY7Lm2x66BUGdS8vyGb-5ZG6ad_l7Y9WJX6isNTmc8KWE43_IULkOQlS8CJwavtvhsY1U-oc06Ll4Th3AzAsYDENlNptJLCwK5L-9ZQt_2pIWmT45_gZGrMQTHTarJSfODzaGJPwFmet6fR7g-iQDL5GXRUTGECnF6vaRFcdD0mndXgQa',
+            mediaLink: ''
+          }
+        ]
+      };
+
+      function cloneDefaultStore() {
+        return JSON.parse(JSON.stringify(DEFAULT_STORE));
+      }
+
+      function loadStore() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            var seeded = cloneDefaultStore();
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+            return seeded;
+          }
+          var parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.cultos) && Array.isArray(parsed.eventos)) {
+            return parsed;
+          }
+        } catch (err) {}
+        return cloneDefaultStore();
+      }
+
+      function saveStore(data) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (err) {}
+      }
+
+      var store = loadStore();
+
+      function renderAdminList() {
+        lista.innerHTML = '';
+        var items = activeSection === 'cultos'
+          ? store.cultos
+          : store.eventos.filter(function (ev) { return ev.categoria === activeSection; });
+
+        contador.textContent = String(items.length);
+
+        items.forEach(function (item) {
+          var article = document.createElement('article');
+          article.setAttribute('data-item-section', activeSection);
+          article.className = 'w-full rounded-md bg-dark-surface-container-lowest/80 backdrop-blur-md p-gutter-lg flex items-start justify-between gap-gutter-md shadow-sm';
+
+          var infoDiv = document.createElement('div');
+          infoDiv.className = 'flex flex-col gap-gutter-xs';
+
+          var titleText = activeSection === 'cultos' ? item.nombre : item.titulo;
+          if (activeSection === 'cultos' && item.hora) {
+            var topRow = document.createElement('div');
+            topRow.className = 'flex items-center gap-gutter-sm';
+            var h3 = document.createElement('h3');
+            h3.className = 'font-title text-title-md text-dark-on-surface';
+            h3.setAttribute('data-design-text-token', 'title-md');
+            h3.textContent = titleText;
+            var horaSpan = document.createElement('span');
+            horaSpan.className = 'font-mono text-mono-md text-dark-on-surface-variant tabular-nums';
+            horaSpan.setAttribute('data-design-text-token', 'mono-md');
+            horaSpan.textContent = item.hora;
+            topRow.appendChild(h3);
+            topRow.appendChild(horaSpan);
+            infoDiv.appendChild(topRow);
+          } else {
+            var h3Single = document.createElement('h3');
+            h3Single.className = 'font-title text-title-md text-dark-on-surface';
+            h3Single.setAttribute('data-design-text-token', 'title-md');
+            h3Single.textContent = titleText;
+            infoDiv.appendChild(h3Single);
+          }
+
+          var fechaSpan = document.createElement('span');
+          fechaSpan.className = 'font-label text-label-sm text-dark-on-surface-variant tabular-nums';
+          fechaSpan.setAttribute('data-design-text-token', 'label-sm');
+          fechaSpan.textContent = item.fecha || '';
+          infoDiv.appendChild(fechaSpan);
+
+          var p = document.createElement('p');
+          p.className = 'font-body text-body-md text-dark-on-surface-variant text-pretty';
+          p.setAttribute('data-design-text-token', 'body-md');
+          p.textContent = activeSection === 'cultos'
+            ? (item.partes || []).map(function (pt) { return pt.nombre + ' (' + pt.rol + ')'; }).join(', ')
+            : (item.descripcion || '');
+          infoDiv.appendChild(p);
+
+          if (item.mediaLink) {
+            var mediaSpan = document.createElement('span');
+            mediaSpan.className = 'font-label text-label-sm text-dark-primary break-all';
+            mediaSpan.setAttribute('data-design-text-token', 'label-sm');
+            mediaSpan.textContent = 'Enlace: ' + item.mediaLink;
+            infoDiv.appendChild(mediaSpan);
+          } else if (item.mediaName) {
+            var fileSpan = document.createElement('span');
+            fileSpan.className = 'font-label text-label-sm text-dark-primary break-all';
+            fileSpan.setAttribute('data-design-text-token', 'label-sm');
+            fileSpan.textContent = 'Archivo: ' + item.mediaName;
+            infoDiv.appendChild(fileSpan);
+          }
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.setAttribute('data-delete-id', item.id);
+          delBtn.setAttribute('aria-label', 'Eliminar ' + titleText);
+          delBtn.className = 'shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container text-dark-on-surface font-label text-label-sm hover:bg-dark-surface-container-high transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+          delBtn.innerHTML = '<span class="material-symbols-outlined text-label-lg" aria-hidden="true">delete</span><span data-design-text-token="label-sm">Eliminar</span>';
+
+          article.appendChild(infoDiv);
+          article.appendChild(delBtn);
+          lista.appendChild(article);
+        });
+      }
+
+      function renderPartes() {
+        listaPartes.innerHTML = '';
+        partesAgregadas.forEach(function (parte, idx) {
+          var li = document.createElement('li');
+          li.className = 'px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container-low/90 flex items-center justify-between gap-gutter-sm';
+          var textSpan = document.createElement('span');
+          textSpan.className = 'font-body text-body-md text-dark-on-surface';
+          textSpan.setAttribute('data-design-text-token', 'body-md');
+          textSpan.textContent = parte.nombre + ' — ' + parte.rol;
+          var rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.setAttribute('aria-label', 'Quitar ' + parte.nombre);
+          rmBtn.className = 'text-dark-on-surface-variant hover:text-dark-primary flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+          rmBtn.innerHTML = '<span class="material-symbols-outlined text-label-lg" aria-hidden="true">close</span>';
+          rmBtn.addEventListener('click', function () {
+            partesAgregadas.splice(idx, 1);
+            renderPartes();
+          });
+          li.appendChild(textSpan);
+          li.appendChild(rmBtn);
+          listaPartes.appendChild(li);
+        });
+      }
+
+      btnAnadirParte.addEventListener('click', function () {
+        var nombre = parteNombre.value.trim();
+        var rol = parteRol.value.trim();
+        if (!nombre || !rol) return;
+        partesAgregadas.push({ nombre: nombre, rol: rol });
+        parteNombre.value = '';
+        parteRol.value = '';
+        renderPartes();
+      });
+
+      function setSection(section) {
+        activeSection = section;
+        var cfg = sectionConfig[section];
+        var isCultos = section === 'cultos';
+        tituloPublicar.textContent = cfg.heading;
+        labelTitulo.textContent = cfg.titleLabel;
+        campoTitulo.placeholder = cfg.titlePlaceholder;
+        campoFecha.placeholder = cfg.datePlaceholder;
+        grupoHora.hidden = !cfg.showHora;
+        grupoPartes.hidden = !isCultos;
+        grupoDetalle.hidden = isCultos;
+        campoDetalle.required = !isCultos;
+        labelDetalle.textContent = cfg.detailLabel;
+        campoDetalle.placeholder = cfg.detailPlaceholder;
+        textoPublicar.textContent = cfg.buttonText;
+
+        tabs.forEach(function (t) {
+          var isSelected = t.getAttribute('data-section') === section;
+          t.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          t.classList.toggle('bg-dark-surface-container', isSelected);
+          t.classList.toggle('text-dark-primary', isSelected);
+          t.classList.toggle('text-dark-on-surface-variant', !isSelected);
+        });
+
+        renderAdminList();
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          setSection(tab.getAttribute('data-section'));
+        });
+      });
+
+      lista.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-delete-id]');
+        if (!btn) return;
+        var id = btn.getAttribute('data-delete-id');
+        if (activeSection === 'cultos') {
+          store.cultos = store.cultos.filter(function (c) { return c.id !== id; });
+        } else {
+          store.eventos = store.eventos.filter(function (ev) { return ev.id !== id; });
+        }
+        saveStore(store);
+        estadoGuardado.textContent = 'Eliminado y sincronizado';
+        renderAdminList();
+      });
+
+      function commitPublish(newItem) {
+        if (activeSection === 'cultos') {
+          store.cultos.unshift(newItem);
+        } else {
+          store.eventos.unshift(newItem);
+        }
+        saveStore(store);
+        form.reset();
+        document.getElementById('nombre-archivo').textContent = 'Seleccionar archivo local';
+        partesAgregadas = [];
+        renderPartes();
+        estadoGuardado.textContent = 'Publicado y sincronizado';
+        renderAdminList();
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var title = campoTitulo.value.trim();
+        var fecha = campoFecha.value.trim();
+        var hora = campoHora.value.trim();
+        var sourceMode = document.querySelector('[role="tab"][data-source-mode][aria-selected="true"]').getAttribute('data-source-mode');
+        var fileInput = document.getElementById('campo-archivo');
+        var linkInput = document.getElementById('campo-link');
+        var mediaLink = sourceMode === 'link' ? linkInput.value.trim() : '';
+        var fileObj = (sourceMode === 'archivo' && fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
+        var newId = 'item_' + Date.now();
+
+        var newItem;
+        if (activeSection === 'cultos') {
+          var pendingNombre = parteNombre.value.trim();
+          var pendingRol = parteRol.value.trim();
+          if (pendingNombre && pendingRol) {
+            partesAgregadas.push({ nombre: pendingNombre, rol: pendingRol });
+          }
+          if (!title || !fecha || !partesAgregadas.length) return;
+          newItem = {
+            id: newId,
+            nombre: title,
+            fecha: fecha,
+            hora: hora || '8:00 PM',
+            partes: partesAgregadas.slice(),
+            mediaName: fileObj ? fileObj.name : '',
+            mediaLink: mediaLink
+          };
+          commitPublish(newItem);
+          return;
+        }
+
+        var detalle = campoDetalle.value.trim();
+        if (!title || !fecha || !detalle) return;
+        newItem = {
+          id: newId,
+          categoria: activeSection,
+          titulo: title,
+          fecha: fecha,
+          descripcion: detalle,
+          mediaSrc: '',
+          mediaName: fileObj ? fileObj.name : '',
+          mediaLink: mediaLink
+        };
+
+        if (fileObj && fileObj.type && fileObj.type.indexOf('image/') === 0 && window.FileReader) {
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            newItem.mediaSrc = ev.target.result;
+            commitPublish(newItem);
+          };
+          reader.readAsDataURL(fileObj);
+        } else {
+          commitPublish(newItem);
+        }
+      });
+
+      var sourceTabs = document.querySelectorAll('[role="tab"][data-source-mode]');
+      var panelArchivo = document.getElementById('panel-archivo');
+      var panelLink = document.getElementById('panel-link');
+      var campoArchivo = document.getElementById('campo-archivo');
+      var nombreArchivo = document.getElementById('nombre-archivo');
+
+      sourceTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var mode = tab.getAttribute('data-source-mode');
+          sourceTabs.forEach(function (t) {
+            var active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.classList.toggle('bg-dark-surface-container', active);
+            t.classList.toggle('text-dark-primary', active);
+            t.classList.toggle('text-dark-on-surface-variant', !active);
+          });
+          panelArchivo.hidden = mode !== 'archivo';
+          panelLink.hidden = mode !== 'link';
+        });
+      });
+
+      campoArchivo.addEventListener('change', function () {
+        nombreArchivo.textContent = (campoArchivo.files && campoArchivo.files[0]) ? campoArchivo.files[0].name : 'Seleccionar archivo local';
+      });
+
+      renderAdminList();
+
+      var orbs = document.querySelectorAll('#ambient-bg .ambient-orb');
+      if (!orbs.length) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      var pulseBoost = 1;
+
+      function applyInteraction(nx, ny, scrollRatio) {
+        var dx = (nx - 0.5) * 34;
+        var dy = (ny - 0.5) * 34;
+        var s = scrollRatio * 24;
+
+        if (orbs[0]) {
+          orbs[0].style.transform = 'translate3d(' + (dx * 1.1).toFixed(1) + 'px, ' + (dy * 0.9 - s).toFixed(1) + 'px, 0) scale(' + pulseBoost + ')';
+        }
+        if (orbs[1]) {
+          orbs[1].style.transform = 'translate3d(' + (-dx * 0.9).toFixed(1) + 'px, ' + (-dy * 1.1 + s * 0.6).toFixed(1) + 'px, 0) scale(' + pulseBoost + ')';
+        }
+        if (orbs[2]) {
+          orbs[2].style.transform = 'translate3d(' + (dx * 0.7).toFixed(1) + 'px, ' + (-dy * 0.7 - s * 0.5).toFixed(1) + 'px, 0) scale(' + pulseBoost + ')';
+        }
+      }
+
+      function getScrollRatio() {
+        var docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        return Math.min(1, Math.max(0, window.scrollY / docH));
+      }
+
+      var lastNx = 0.5;
+      var lastNy = 0.4;
+
+      window.addEventListener('pointermove', function (e) {
+        lastNx = e.clientX / Math.max(1, window.innerWidth);
+        lastNy = e.clientY / Math.max(1, window.innerHeight);
+        applyInteraction(lastNx, lastNy, getScrollRatio());
+      }, { passive: true });
+
+      window.addEventListener('scroll', function () {
+        applyInteraction(lastNx, lastNy, getScrollRatio());
+      }, { passive: true });
+
+      window.addEventListener('pointerdown', function (e) {
+        lastNx = e.clientX / Math.max(1, window.innerWidth);
+        lastNy = e.clientY / Math.max(1, window.innerHeight);
+        pulseBoost = 1.14;
+        applyInteraction(lastNx, lastNy, getScrollRatio());
+        setTimeout(function () {
+          pulseBoost = 1;
+          applyInteraction(lastNx, lastNy, getScrollRatio());
+        }, 260);
+      }, { passive: true });
+      document.addEventListener('pointerdown', function (e) {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var target = e.target.closest('button, nav a, header a, label[for="campo-archivo"]');
+        if (!target) return;
+        target.classList.add('ripple-host');
+        var rect = target.getBoundingClientRect();
+        var size = Math.max(rect.width, rect.height);
+        var wave = document.createElement('span');
+        wave.className = 'ripple-wave';
+        wave.style.width = size + 'px';
+        wave.style.height = size + 'px';
+        wave.style.left = (e.clientX - rect.left - size / 2) + 'px';
+        wave.style.top = (e.clientY - rect.top - size / 2) + 'px';
+        target.appendChild(wave);
+        setTimeout(function () { wave.remove(); }, 540);
+      }, { passive: true });
+    })();
+  </script>
+
+</body></html>

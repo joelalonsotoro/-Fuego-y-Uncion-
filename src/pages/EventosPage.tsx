@@ -1,0 +1,155 @@
+import { useState } from 'react';
+import { Cake, ExternalLink, Image as ImageIcon, Play, Video } from 'lucide-react';
+import { CATEGORY_LABELS, getFallbackMedia, getSafeExternalUrl } from '../data/store';
+import type { EventoCategoria, EventoFilter, EventoItem } from '../types';
+import { MediaImage } from '../components/MediaImage';
+
+interface EventosPageProps {
+  eventos: EventoItem[];
+  onSelectEvento: (evento: EventoItem) => void;
+}
+
+const FILTER_OPTIONS: { key: EventoFilter; label: string }[] = [
+  { key: 'todas', label: 'Todas' },
+  { key: 'fotos', label: 'Fotos' },
+  { key: 'videos', label: 'Videos' },
+  { key: 'cumpleanos', label: 'Cumpleaños' },
+];
+
+function getCategoryIcon(categoria: EventoCategoria) {
+  if (categoria === 'videos') return Video;
+  if (categoria === 'cumpleanos') return Cake;
+  return ImageIcon;
+}
+
+export function EventosPage({ eventos, onSelectEvento }: EventosPageProps) {
+  const [filter, setFilter] = useState<EventoFilter>('todas');
+
+  const filtered =
+    filter === 'todas' ? eventos : eventos.filter((ev) => ev.categoria === filter);
+
+  return (
+    <section aria-labelledby="titulo-eventos" className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1 px-1">
+          <h1
+            id="titulo-eventos"
+            className="font-display text-2xl font-bold tracking-tight text-[#F2F4FF] sm:text-[28px]"
+          >
+            Eventos
+          </h1>
+          <p className="text-sm text-[#B8BCE0]">
+            Galerías, videos y celebraciones de nuestra comunidad.
+          </p>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Filtrar publicaciones"
+          className="glass-surface grid w-full grid-cols-4 gap-1 rounded-full p-1 sm:w-auto sm:inline-flex"
+        >
+          {FILTER_OPTIONS.map((opt) => {
+            const active = filter === opt.key;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter(opt.key)}
+                className={`min-h-[40px] rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#3B82F6] sm:px-4 ${
+                  active
+                    ? 'bg-[#1C2147] text-[#F2F4FF]'
+                    : 'text-[#B8BCE0] hover:text-[#F2F4FF]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="glass-surface rounded-2xl p-6 sm:p-8">
+          <p className="text-[15px] text-[#B8BCE0]">
+            No hay publicaciones en esta categoría por el momento.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((ev) => {
+            const Icon = getCategoryIcon(ev.categoria);
+            const mediaSrc = ev.mediaSrc || getFallbackMedia(ev.categoria);
+            const safeLink = getSafeExternalUrl(ev.mediaLink);
+
+            return (
+              <article
+                key={ev.id}
+                className="glass-surface group flex h-full flex-col overflow-hidden rounded-2xl p-3 shadow-sm"
+              >
+                <button
+                  type="button"
+                  onClick={() => onSelectEvento(ev)}
+                  aria-label={`Abrir ${ev.titulo}`}
+                  className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#0E1128] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
+                >
+                  <MediaImage
+                    src={mediaSrc}
+                    alt={ev.titulo}
+                    categoria={ev.categoria}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  {ev.categoria === 'videos' && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors duration-150 group-hover:bg-black/35">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#11142D]/85 text-[#F2F4FF] shadow-lg backdrop-blur-md ring-1 ring-white/15">
+                        <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />
+                      </span>
+                    </div>
+                  )}
+                </button>
+
+                <div className="flex flex-1 flex-col gap-2.5 px-2 pt-4 pb-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#B8BCE0]">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#F2F4FF]">
+                      <Icon className="h-3.5 w-3.5 text-[#3B82F6]" aria-hidden="true" />
+                      <span>{CATEGORY_LABELS[ev.categoria]}</span>
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">{ev.fecha}</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectEvento(ev)}
+                    className="text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
+                  >
+                    <h2 className="font-display text-[17px] font-semibold tracking-tight text-[#F2F4FF] transition-colors duration-150 group-hover:text-white">
+                      {ev.titulo}
+                    </h2>
+                  </button>
+
+                  <p className="flex-1 text-[15px] leading-relaxed text-[#B8BCE0] text-pretty">
+                    {ev.descripcion}
+                  </p>
+
+                  {safeLink && (
+                    <a
+                      href={safeLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-[#93C5FD] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{safeLink}</span>
+                    </a>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
