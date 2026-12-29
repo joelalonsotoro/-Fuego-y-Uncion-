@@ -1,16 +1,5 @@
 {
-  "updatedAt": "2026-12-29T04:41:28.795Z",
+  "updatedAt": "2026-12-29T04:41:46.809Z",
   "cultos": [],
-  "eventos": [
-    {
-      "id": "item_1798503628881",
-      "categoria": "cumpleanos",
-      "titulo": "Joel",
-      "fecha": "1 de Julio",
-      "descripcion": "Cake",
-      "mediaSrc": "",
-      "mediaName": "",
-      "mediaLink": ""
-    }
-  ]
+  "eventos": []
 }
