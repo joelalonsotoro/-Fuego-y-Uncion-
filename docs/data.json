@@ -1,21 +1,6 @@
 {
-  "updatedAt": "2026-12-29T00:20:30.977Z",
-  "cultos": [
-    {
-      "id": "item_1798503610516",
-      "nombre": "Jóvenes",
-      "fecha": "Martes 29 de diciembre",
-      "hora": "8:00 PM",
-      "partes": [
-        {
-          "nombre": "Joel",
-          "rol": "Ofrenda"
-        }
-      ],
-      "mediaName": "",
-      "mediaLink": ""
-    }
-  ],
+  "updatedAt": "2026-12-29T04:41:28.795Z",
+  "cultos": [],
   "eventos": [
     {
       "id": "item_1798503628881",
