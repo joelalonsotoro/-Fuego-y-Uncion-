@@ -17,6 +17,7 @@ export interface CultoItem {
   fecha: string;
   hora: string;
   partes: ParteCulto[];
+  mediaSrc?: string;
   mediaName?: string;
   mediaLink?: string;
 }

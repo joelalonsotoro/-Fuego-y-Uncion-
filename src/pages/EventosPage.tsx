@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Cake, ExternalLink, Image as ImageIcon, Play, Video } from 'lucide-react';
 import { CATEGORY_LABELS, getFallbackMedia, getSafeExternalUrl } from '../data/store';
+import { isVideoMediaSrc } from '../services/githubSync';
 import type { EventoCategoria, EventoFilter, EventoItem } from '../types';
 import { MediaImage } from '../components/MediaImage';
 
@@ -94,13 +95,23 @@ export function EventosPage({ eventos, onSelectEvento }: EventosPageProps) {
                   aria-label={`Abrir ${ev.titulo}`}
                   className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#0E1128] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
                 >
-                  <MediaImage
-                    src={mediaSrc}
-                    alt={ev.titulo}
-                    categoria={ev.categoria}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                  {ev.categoria === 'videos' && (
+                  {isVideoMediaSrc(ev.mediaSrc) ? (
+                    <video
+                      src={mediaSrc}
+                      preload="metadata"
+                      muted
+                      playsInline
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <MediaImage
+                      src={mediaSrc}
+                      alt={ev.titulo}
+                      categoria={ev.categoria}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  )}
+                  {(ev.categoria === 'videos' || isVideoMediaSrc(ev.mediaSrc)) && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors duration-150 group-hover:bg-black/35">
                       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#11142D]/85 text-[#F2F4FF] shadow-lg backdrop-blur-md ring-1 ring-white/15">
                         <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />

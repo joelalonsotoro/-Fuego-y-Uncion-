@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Cake, ExternalLink, Image as ImageIcon, Video, X } from 'lucide-react';
 import { CATEGORY_LABELS, getFallbackMedia, getSafeExternalUrl } from '../data/store';
+import { isVideoMediaSrc } from '../services/githubSync';
 import type { EventoItem } from '../types';
 import { MediaImage } from './MediaImage';
 
@@ -51,7 +52,7 @@ export function EventModal({ evento, onClose }: EventModalProps) {
   const safeLink = getSafeExternalUrl(evento.mediaLink);
   const youtubeEmbed = safeLink && evento.categoria === 'videos' ? getYouTubeEmbedUrl(safeLink) : null;
   const mediaSrc = evento.mediaSrc || getFallbackMedia(evento.categoria);
-  const isDataVideo = Boolean(evento.mediaSrc && evento.mediaSrc.startsWith('data:video/'));
+  const isNativeVideo = isVideoMediaSrc(evento.mediaSrc);
 
   const CategoryIcon =
     evento.categoria === 'videos' ? Video : evento.categoria === 'cumpleanos' ? Cake : ImageIcon;
@@ -86,8 +87,8 @@ export function EventModal({ evento, onClose }: EventModalProps) {
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
             />
-          ) : isDataVideo ? (
-            <video src={mediaSrc} controls className="h-full w-full object-contain bg-black" />
+          ) : isNativeVideo ? (
+            <video src={mediaSrc} controls playsInline className="h-full w-full bg-black object-contain" />
           ) : (
             <MediaImage
               src={mediaSrc}

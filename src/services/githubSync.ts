@@ -1,0 +1,379 @@
+import type { AppStoreData } from '../types';
+import { buildPortableDatabaseJson } from '../data/store';
+
+export const GITHUB_CONFIG_KEY = 'fuego_uncion_github_config_v1';
+
+export const MAX_LOCAL_FILE_BYTES = 3 * 1024 * 1024; // 3 MB for localStorage fallback
+export const MAX_GITHUB_FILE_BYTES = 25 * 1024 * 1024; // 25 MB practical browser limit for GitHub Contents API
+
+export interface GitHubConfig {
+  owner: string;
+  repo: string;
+  branch: string;
+  token: string;
+  autoSync: boolean;
+}
+
+export interface GitHubSyncResult {
+  ok: boolean;
+  error?: string;
+  commitUrl?: string;
+  fileUrl?: string;
+}
+
+export interface GitHubUploadResult {
+  ok: boolean;
+  error?: string;
+  relativePath?: string;
+  repoPath?: string;
+  fileName?: string;
+  fileUrl?: string;
+}
+
+export const GITHUB_PATHS = {
+  dataJson: 'docs/data.json',
+  mediaDir: 'docs/media',
+  relativeMediaPrefix: './media/',
+} as const;
+
+export function loadGitHubConfig(): GitHubConfig | null {
+  try {
+    const raw = window.localStorage.getItem(GITHUB_CONFIG_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<GitHubConfig>;
+    if (
+      parsed &&
+      typeof parsed.owner === 'string' &&
+      typeof parsed.repo === 'string' &&
+      typeof parsed.branch === 'string' &&
+      typeof parsed.token === 'string'
+    ) {
+      return {
+        owner: parsed.owner.trim(),
+        repo: parsed.repo.trim(),
+        branch: parsed.branch.trim() || 'main',
+        token: parsed.token.trim(),
+        autoSync: parsed.autoSync !== false,
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function saveGitHubConfig(config: GitHubConfig): void {
+  try {
+    window.localStorage.setItem(
+      GITHUB_CONFIG_KEY,
+      JSON.stringify({
+        owner: config.owner.trim(),
+        repo: config.repo.trim(),
+        branch: config.branch.trim() || 'main',
+        token: config.token.trim(),
+        autoSync: config.autoSync,
+      })
+    );
+  } catch {
+    // Ignore storage failures
+  }
+}
+
+export function clearGitHubConfig(): void {
+  try {
+    window.localStorage.removeItem(GITHUB_CONFIG_KEY);
+  } catch {
+    // Ignore storage failures
+  }
+}
+
+function encodeUtf8ToBase64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const slice = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode(...slice);
+  }
+  return btoa(binary);
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const commaIdx = result.indexOf(',');
+      if (commaIdx === -1) {
+        reject(new Error('No se pudo codificar el archivo.'));
+        return;
+      }
+      resolve(result.slice(commaIdx + 1));
+    };
+    reader.onerror = () => reject(new Error('Error al leer el archivo local.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function isVideoMediaSrc(src?: string): boolean {
+  if (!src) return false;
+  const lower = src.toLowerCase();
+  if (lower.startsWith('data:video/')) return true;
+  const withoutQuery = lower.split('?')[0].split('#')[0];
+  return (
+    withoutQuery.endsWith('.mp4') ||
+    withoutQuery.endsWith('.webm') ||
+    withoutQuery.endsWith('.mov') ||
+    withoutQuery.endsWith('.m4v') ||
+    withoutQuery.endsWith('.ogv')
+  );
+}
+
+export function slugifyMediaFilename(originalName: string): string {
+  const dotIdx = originalName.lastIndexOf('.');
+  const rawBase = dotIdx > 0 ? originalName.slice(0, dotIdx) : originalName;
+  const rawExt = dotIdx > 0 ? originalName.slice(dotIdx + 1) : 'bin';
+
+  const cleanBase = rawBase
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40) || 'archivo';
+
+  const cleanExt = rawExt
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+    .slice(0, 8) || 'bin';
+
+  return `${cleanBase}_${Date.now()}.${cleanExt}`;
+}
+
+function encodeRepoPath(repoPath: string): string {
+  return repoPath
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+}
+
+function buildHeaders(token: string): HeadersInit {
+  return {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${token}`,
+    'X-GitHub-Api-Version': '2022-11-28',
+    'Content-Type': 'application/json',
+  };
+}
+
+function formatGitHubError(status: number, fallback: string): string {
+  if (status === 401) {
+    return 'Token de GitHub inválido o vencido.';
+  }
+  if (status === 403) {
+    return 'Sin permiso de escritura. Revisa que el token tenga Contents: Read and write.';
+  }
+  if (status === 404) {
+    return 'No se encontró el repositorio o la rama. Verifica usuario, repo y rama.';
+  }
+  if (status === 422) {
+    return 'GitHub rechazó la solicitud (verifica la rama o el tamaño del archivo).';
+  }
+  if (status === 409) {
+    return 'Conflicto de versión en GitHub. Vuelve a intentarlo en unos segundos.';
+  }
+  return fallback;
+}
+
+export async function validateGitHubConnection(
+  config: GitHubConfig
+): Promise<{ ok: boolean; error?: string; defaultBranch?: string }> {
+  const owner = config.owner.trim();
+  const repo = config.repo.trim();
+  const branch = config.branch.trim() || 'main';
+  const token = config.token.trim();
+
+  if (!owner || !repo || !token) {
+    return { ok: false, error: 'Completa usuario, repositorio y token de GitHub.' };
+  }
+
+  try {
+    const repoRes = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+      { headers: buildHeaders(token) }
+    );
+    if (!repoRes.ok) {
+      return {
+        ok: false,
+        error: formatGitHubError(repoRes.status, 'No se pudo acceder al repositorio.'),
+      };
+    }
+    const repoData = (await repoRes.json()) as {
+      default_branch?: string;
+      permissions?: { push?: boolean };
+    };
+
+    const branchRes = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches/${encodeURIComponent(branch)}`,
+      { headers: buildHeaders(token) }
+    );
+    if (!branchRes.ok) {
+      return {
+        ok: false,
+        error: `La rama "${branch}" no existe en el repositorio.`,
+      };
+    }
+
+    if (repoData.permissions && repoData.permissions.push === false) {
+      return {
+        ok: false,
+        error: 'Este token es de solo lectura. Activa el permiso Contents: Read and write.',
+      };
+    }
+
+    return { ok: true, defaultBranch: repoData.default_branch };
+  } catch {
+    return { ok: false, error: 'Error de red al conectar con GitHub.' };
+  }
+}
+
+async function fetchFileSha(
+  config: GitHubConfig,
+  repoPath: string
+): Promise<{ exists: boolean; sha?: string; error?: string }> {
+  const url = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/${encodeRepoPath(repoPath)}?ref=${encodeURIComponent(config.branch)}`;
+  const res = await fetch(url, {
+    headers: buildHeaders(config.token),
+    cache: 'no-store',
+  });
+
+  if (res.status === 404) {
+    return { exists: false };
+  }
+  if (!res.ok) {
+    return {
+      exists: false,
+      error: formatGitHubError(res.status, 'No se pudo leer el archivo en GitHub.'),
+    };
+  }
+  const data = (await res.json()) as { sha?: string };
+  return { exists: true, sha: data.sha };
+}
+
+export async function uploadMediaToGitHub(
+  config: GitHubConfig,
+  file: File,
+  customLabel?: string
+): Promise<GitHubUploadResult> {
+  if (file.size > MAX_GITHUB_FILE_BYTES) {
+    return {
+      ok: false,
+      error:
+        'El archivo supera 25 MB. Para videos pesados conviene subirlos a YouTube (oculto o público) y usar "Link de página".',
+    };
+  }
+
+  try {
+    const base64 = await fileToBase64(file);
+    const fileName = slugifyMediaFilename(file.name);
+    const repoPath = `${GITHUB_PATHS.mediaDir}/${fileName}`;
+    const relativePath = `${GITHUB_PATHS.relativeMediaPrefix}${fileName}`;
+    const url = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/${encodeRepoPath(repoPath)}`;
+
+    const body = {
+      message: customLabel
+        ? `Subir archivo para "${customLabel}" (${fileName})`
+        : `Subir archivo multimedia (${fileName})`,
+      content: base64,
+      branch: config.branch,
+    };
+
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: buildHeaders(config.token),
+      body: JSON.stringify(body),
+    });
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: formatGitHubError(res.status, 'No se pudo subir el archivo a docs/media.'),
+      };
+    }
+
+    const result = (await res.json()) as { content?: { html_url?: string } };
+    return {
+      ok: true,
+      relativePath,
+      repoPath,
+      fileName,
+      fileUrl: result.content?.html_url,
+    };
+  } catch {
+    return {
+      ok: false,
+      error: 'Error de red al subir el archivo a GitHub.',
+    };
+  }
+}
+
+export async function commitDataJsonToGitHub(
+  config: GitHubConfig,
+  store: AppStoreData,
+  commitMessage = 'Actualizar docs/data.json desde Administrador'
+): Promise<GitHubSyncResult> {
+  const payload = buildPortableDatabaseJson(store);
+  const encodedContent = encodeUtf8ToBase64(JSON.stringify(payload, null, 2));
+  const repoPath = GITHUB_PATHS.dataJson;
+  const url = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/${encodeRepoPath(repoPath)}`;
+
+  const attemptPut = async (retryOnConflict: boolean): Promise<GitHubSyncResult> => {
+    try {
+      const shaInfo = await fetchFileSha(config, repoPath);
+      if (shaInfo.error) {
+        return { ok: false, error: shaInfo.error };
+      }
+
+      const body: Record<string, string> = {
+        message: commitMessage,
+        content: encodedContent,
+        branch: config.branch,
+      };
+      if (shaInfo.exists && shaInfo.sha) {
+        body.sha = shaInfo.sha;
+      }
+
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: buildHeaders(config.token),
+        body: JSON.stringify(body),
+      });
+
+      if (res.status === 409 && retryOnConflict) {
+        return attemptPut(false);
+      }
+
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: formatGitHubError(res.status, 'No se pudo actualizar docs/data.json en GitHub.'),
+        };
+      }
+
+      const data = (await res.json()) as {
+        commit?: { html_url?: string };
+        content?: { html_url?: string };
+      };
+
+      return {
+        ok: true,
+        commitUrl: data.commit?.html_url,
+        fileUrl: data.content?.html_url,
+      };
+    } catch {
+      return { ok: false, error: 'Error de red al guardar docs/data.json en GitHub.' };
+    }
+  };
+
+  return attemptPut(true);
+}

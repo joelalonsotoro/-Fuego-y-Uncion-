@@ -1,6 +1,21 @@
 import { useRef, useState } from 'react';
-import { Download, FileUp, Pencil, Plus, RefreshCw, RotateCcw, Trash2, Upload, X } from 'lucide-react';
-import { downloadDatabaseJson, getSafeExternalUrl, parseDatabaseJson } from '../data/store';
+import { Pencil, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { GitHubSyncCard } from '../components/GitHubSyncCard';
+import {
+  DEFAULT_STORE,
+  downloadDatabaseJson,
+  getSafeExternalUrl,
+  parseDatabaseJson,
+} from '../data/store';
+import {
+  MAX_GITHUB_FILE_BYTES,
+  MAX_LOCAL_FILE_BYTES,
+  clearGitHubConfig,
+  commitDataJsonToGitHub,
+  loadGitHubConfig,
+  uploadMediaToGitHub,
+  type GitHubConfig,
+} from '../services/githubSync';
 import type {
   AdminSection,
   AppStoreData,
@@ -135,6 +150,10 @@ export function AdminPage({
     kind: 'idle',
   });
   const [syncingRemote, setSyncingRemote] = useState(false);
+  const [syncingGitHub, setSyncingGitHub] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [lastCommitUrl, setLastCommitUrl] = useState<string | null>(null);
+  const [githubConfig, setGithubConfig] = useState<GitHubConfig | null>(() => loadGitHubConfig());
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const importJsonRef = useRef<HTMLInputElement>(null);
@@ -199,6 +218,7 @@ export function AdminPage({
     setPartes(item.partes.map((p) => ({ ...p })));
     setMediaLink(item.mediaLink || '');
     setSourceMode(item.mediaLink ? 'link' : 'archivo');
+    setExistingMediaSrc(item.mediaSrc || '');
     setExistingMediaName(item.mediaName || '');
     setSelectedFile(null);
     setStatusMessage(`Editando "${item.nombre}"`);
@@ -221,18 +241,56 @@ export function AdminPage({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const syncSnapshotIfConnected = async (
+    nextStore: AppStoreData,
+    commitMsg: string,
+    extraNote?: string
+  ) => {
+    if (!githubConfig || !githubConfig.autoSync) return;
+    setSyncingGitHub(true);
+    setLastCommitUrl(null);
+    const res = await commitDataJsonToGitHub(githubConfig, nextStore, commitMsg);
+    setSyncingGitHub(false);
+    if (!res.ok) {
+      setDbFeedback({
+        text: `Guardado local, pero falló GitHub: ${res.error || 'Error desconocido.'}`,
+        kind: 'error',
+      });
+      return;
+    }
+    setLastCommitUrl(res.commitUrl || null);
+    setDbFeedback({
+      text: extraNote
+        ? `GitHub actualizado (docs/data.json). ${extraNote}`
+        : 'GitHub actualizado automáticamente (docs/data.json).',
+      kind: 'ok',
+    });
+  };
+
   const commitResult = (result: { ok: boolean; error?: string }, successMsg: string) => {
     if (!result.ok) {
       setStatusMessage(result.error || 'No se pudo guardar el cambio.');
       setStatusKind('error');
-      return;
+      return false;
     }
     resetForm();
     setStatusMessage(successMsg);
     setStatusKind('ok');
+    return true;
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const readFileAsDataUrl = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        resolve(typeof ev.target?.result === 'string' ? ev.target.result : '');
+      };
+      reader.onerror = () => reject(new Error('No se pudo leer el archivo seleccionado.'));
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const cleanTitulo = titulo.trim();
     const cleanFecha = fecha.trim();
@@ -262,21 +320,57 @@ export function AdminPage({
         return;
       }
 
+      setSubmitting(true);
+      let nextMediaSrc = sourceMode === 'link' ? '' : existingMediaSrc;
+      let nextMediaName = selectedFile ? selectedFile.name : existingMediaName || '';
+      let uploadedNote: string | undefined;
+
+      if (sourceMode === 'archivo' && selectedFile && githubConfig) {
+        setStatusMessage('Subiendo archivo a docs/media...');
+        setStatusKind('idle');
+        const upload = await uploadMediaToGitHub(githubConfig, selectedFile, cleanTitulo);
+        if (!upload.ok || !upload.relativePath) {
+          setSubmitting(false);
+          setStatusMessage(upload.error || 'No se pudo subir el archivo a GitHub.');
+          setStatusKind('error');
+          return;
+        }
+        nextMediaSrc = upload.relativePath;
+        nextMediaName = upload.fileName || selectedFile.name;
+        uploadedNote = `Archivo guardado en ${upload.repoPath}. GitHub Pages puede tardar 1-2 min en mostrarlo.`;
+      }
+
       const item: CultoItem = {
         id: editingId || `item_${Date.now()}`,
         nombre: cleanTitulo,
         fecha: cleanFecha,
         hora: cleanHora || '8:00 PM',
         partes: nextPartes,
-        mediaName: selectedFile ? selectedFile.name : existingMediaName || '',
+        mediaSrc: nextMediaSrc,
+        mediaName: nextMediaName,
         mediaLink: cleanLink,
       };
 
       const res = editingId ? onUpdateCulto(item) : onAddCulto(item);
-      commitResult(
+      const nextStore: AppStoreData = {
+        ...store,
+        cultos: editingId
+          ? store.cultos.map((c) => (c.id === item.id ? item : c))
+          : [item, ...store.cultos],
+      };
+
+      const ok = commitResult(
         res,
         editingId ? 'Actualizado y sincronizado' : 'Publicado y sincronizado'
       );
+      if (ok) {
+        await syncSnapshotIfConnected(
+          nextStore,
+          editingId ? `Editar culto: ${item.nombre}` : `Nuevo culto: ${item.nombre}`,
+          uploadedNote
+        );
+      }
+      setSubmitting(false);
       return;
     }
 
@@ -287,65 +381,107 @@ export function AdminPage({
       return;
     }
 
-    const saveEvento = (mediaSrc: string) => {
-      const item: EventoItem = {
-        id: editingId || `item_${Date.now()}`,
-        categoria: activeSection as EventoCategoria,
-        titulo: cleanTitulo,
-        fecha: cleanFecha,
-        descripcion: cleanDetalle,
-        mediaSrc,
-        mediaName: selectedFile ? selectedFile.name : existingMediaName || '',
-        mediaLink: cleanLink,
-      };
-      const res = editingId ? onUpdateEvento(item) : onAddEvento(item);
-      commitResult(
-        res,
-        editingId ? 'Actualizado y sincronizado' : 'Publicado y sincronizado'
-      );
-    };
+    setSubmitting(true);
+    let finalMediaSrc = sourceMode === 'link' ? '' : existingMediaSrc;
+    let finalMediaName = selectedFile ? selectedFile.name : existingMediaName || '';
+    let uploadedNote: string | undefined;
 
     if (sourceMode === 'archivo' && selectedFile) {
-      const isImage = selectedFile.type.startsWith('image/');
-      const isVideo = selectedFile.type.startsWith('video/');
-      if ((isImage || isVideo) && selectedFile.size <= 3 * 1024 * 1024) {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const result = typeof ev.target?.result === 'string' ? ev.target.result : '';
-          saveEvento(result || existingMediaSrc);
-        };
-        reader.onerror = () => {
-          setStatusMessage('No se pudo leer el archivo seleccionado.');
+      if (githubConfig) {
+        setStatusMessage('Subiendo archivo a docs/media...');
+        setStatusKind('idle');
+        const upload = await uploadMediaToGitHub(githubConfig, selectedFile, cleanTitulo);
+        if (!upload.ok || !upload.relativePath) {
+          setSubmitting(false);
+          setStatusMessage(upload.error || 'No se pudo subir el archivo a GitHub.');
           setStatusKind('error');
-        };
-        reader.readAsDataURL(selectedFile);
-        return;
-      }
-      if (selectedFile.size > 3 * 1024 * 1024) {
-        setStatusMessage(
-          'El archivo supera 3 MB. Para guardarlo localmente usa una imagen más liviana o un enlace.'
-        );
-        setStatusKind('error');
-        return;
+          return;
+        }
+        finalMediaSrc = upload.relativePath;
+        finalMediaName = upload.fileName || selectedFile.name;
+        uploadedNote = `Archivo guardado en ${upload.repoPath}. GitHub Pages puede tardar 1-2 min en mostrarlo.`;
+      } else {
+        const isImage = selectedFile.type.startsWith('image/');
+        const isVideo = selectedFile.type.startsWith('video/');
+        if (selectedFile.size > MAX_LOCAL_FILE_BYTES) {
+          setSubmitting(false);
+          setStatusMessage(
+            'El archivo supera 3 MB. Conecta GitHub para subir hasta 25 MB o usa un enlace.'
+          );
+          setStatusKind('error');
+          return;
+        }
+        if (isImage || isVideo) {
+          try {
+            const dataUrl = await readFileAsDataUrl(selectedFile);
+            finalMediaSrc = dataUrl || existingMediaSrc;
+          } catch {
+            setSubmitting(false);
+            setStatusMessage('No se pudo leer el archivo seleccionado.');
+            setStatusKind('error');
+            return;
+          }
+        }
       }
     }
 
-    saveEvento(sourceMode === 'link' ? '' : existingMediaSrc);
+    const item: EventoItem = {
+      id: editingId || `item_${Date.now()}`,
+      categoria: activeSection as EventoCategoria,
+      titulo: cleanTitulo,
+      fecha: cleanFecha,
+      descripcion: cleanDetalle,
+      mediaSrc: finalMediaSrc,
+      mediaName: finalMediaName,
+      mediaLink: cleanLink,
+    };
+
+    const res = editingId ? onUpdateEvento(item) : onAddEvento(item);
+    const nextStore: AppStoreData = {
+      ...store,
+      eventos: editingId
+        ? store.eventos.map((ev) => (ev.id === item.id ? item : ev))
+        : [item, ...store.eventos],
+    };
+
+    const ok = commitResult(
+      res,
+      editingId ? 'Actualizado y sincronizado' : 'Publicado y sincronizado'
+    );
+    if (ok) {
+      await syncSnapshotIfConnected(
+        nextStore,
+        editingId ? `Editar ${item.categoria}: ${item.titulo}` : `Publicar ${item.categoria}: ${item.titulo}`,
+        uploadedNote
+      );
+    }
+    setSubmitting(false);
   };
 
-  const handleConfirmDelete = (id: string) => {
+  const handleConfirmDelete = async (id: string) => {
     const res = isCultos ? onDeleteCulto(id) : onDeleteEvento(id);
     if (!res.ok) {
       setStatusMessage(res.error || 'No se pudo eliminar.');
       setStatusKind('error');
       return;
     }
+
+    const targetLabel = isCultos
+      ? cultos.find((c) => c.id === id)?.nombre || id
+      : eventos.find((ev) => ev.id === id)?.titulo || id;
+
+    const nextStore: AppStoreData = isCultos
+      ? { ...store, cultos: store.cultos.filter((c) => c.id !== id) }
+      : { ...store, eventos: store.eventos.filter((ev) => ev.id !== id) };
+
     if (editingId === id) {
       resetForm();
     }
     setConfirmDeleteId(null);
     setStatusMessage('Eliminado y sincronizado');
     setStatusKind('ok');
+
+    await syncSnapshotIfConnected(nextStore, `Eliminar: ${targetLabel}`);
   };
 
   const handleDownloadJson = () => {
@@ -394,7 +530,46 @@ export function AdminPage({
       return;
     }
     resetForm();
+    setLastCommitUrl(null);
     setDbFeedback({ text: 'Sincronizado con docs/data.json.', kind: 'ok' });
+  };
+
+  const handlePushNow = async () => {
+    if (!githubConfig) return;
+    setSyncingGitHub(true);
+    setLastCommitUrl(null);
+    const res = await commitDataJsonToGitHub(
+      githubConfig,
+      store,
+      'Actualizar docs/data.json desde Administrador'
+    );
+    setSyncingGitHub(false);
+    if (!res.ok) {
+      setDbFeedback({ text: res.error || 'No se pudo subir data.json.', kind: 'error' });
+      return;
+    }
+    setLastCommitUrl(res.commitUrl || null);
+    setDbFeedback({
+      text: 'docs/data.json actualizado en GitHub. Pages se actualiza en 1-2 min.',
+      kind: 'ok',
+    });
+  };
+
+  const handleDisconnectGitHub = () => {
+    clearGitHubConfig();
+    setGithubConfig(null);
+    setLastCommitUrl(null);
+    setDbFeedback({ text: 'Repositorio desconectado de este navegador.', kind: 'idle' });
+  };
+
+  const handleConfigChange = (next: GitHubConfig | null) => {
+    setGithubConfig(next);
+    if (next) {
+      setDbFeedback({
+        text: `Conectado a ${next.owner}/${next.repo} (${next.branch}).`,
+        kind: 'ok',
+      });
+    }
   };
 
   const displayFileName = selectedFile
@@ -477,7 +652,7 @@ export function AdminPage({
           </div>
 
           <form
-            onSubmit={handleSubmit}
+            onSubmit={(e) => void handleSubmit(e)}
             className="glass-surface flex flex-col gap-4 rounded-2xl p-5 shadow-sm sm:p-6"
           >
             <div className="flex flex-col gap-1.5">
@@ -683,30 +858,37 @@ export function AdminPage({
               </div>
 
               {sourceMode === 'archivo' ? (
-                <label
-                  htmlFor="campo-archivo"
-                  data-ripple="true"
-                  className="flex min-h-[46px] w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-[#2D3366] bg-[#141836]/80 px-3.5 py-2.5 transition-colors duration-150 hover:border-[#3B82F6]"
-                >
-                  <span className="flex min-w-0 items-center gap-2.5 text-[#B8BCE0]">
-                    <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate text-sm">{displayFileName}</span>
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="campo-archivo"
+                    data-ripple="true"
+                    className="flex min-h-[46px] w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-[#2D3366] bg-[#141836]/80 px-3.5 py-2.5 transition-colors duration-150 hover:border-[#3B82F6]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5 text-[#B8BCE0]">
+                      <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate text-sm">{displayFileName}</span>
+                    </span>
+                    <span className="text-xs font-semibold text-[#F2F4FF] whitespace-nowrap shrink-0">
+                      Examinar
+                    </span>
+                    <input
+                      ref={fileInputRef}
+                      id="campo-archivo"
+                      type="file"
+                      accept="image/*,video/*,.pdf"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        setSelectedFile(file);
+                      }}
+                    />
+                  </label>
+                  <span className="text-[11px] text-[#7E84B3]">
+                    {githubConfig
+                      ? `Se subirá automáticamente a docs/media/ (máx. ${Math.round(MAX_GITHUB_FILE_BYTES / (1024 * 1024))} MB).`
+                      : `Sin conexión a GitHub se guarda solo en este navegador (máx. ${Math.round(MAX_LOCAL_FILE_BYTES / (1024 * 1024))} MB).`}
                   </span>
-                  <span className="text-xs font-semibold text-[#F2F4FF] whitespace-nowrap shrink-0">
-                    Examinar
-                  </span>
-                  <input
-                    ref={fileInputRef}
-                    id="campo-archivo"
-                    type="file"
-                    accept="image/*,video/*,.pdf"
-                    className="sr-only"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0] || null;
-                      setSelectedFile(file);
-                    }}
-                  />
-                </label>
+                </div>
               ) : (
                 <div>
                   <label htmlFor="campo-link" className="sr-only">
@@ -727,10 +909,17 @@ export function AdminPage({
             <div className="flex flex-col gap-2 pt-1 sm:flex-row">
               <button
                 type="submit"
-                className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-[#F2F4FF] px-5 text-sm font-semibold text-[#08091A] transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
+                disabled={submitting || syncingGitHub}
+                className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-[#F2F4FF] px-5 text-sm font-semibold text-[#08091A] transition-opacity duration-150 hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
               >
                 <Upload className="h-4 w-4" aria-hidden="true" />
-                <span>{editingId ? cfg.updateText : cfg.buttonText}</span>
+                <span>
+                  {submitting
+                    ? 'Publicando...'
+                    : editingId
+                    ? cfg.updateText
+                    : cfg.buttonText}
+                </span>
               </button>
               {editingId && (
                 <button
@@ -748,80 +937,24 @@ export function AdminPage({
             </div>
           </form>
 
-          {/* GitHub Pages JSON Database */}
-          <div className="glass-surface mt-2 flex flex-col gap-3 rounded-2xl p-5 shadow-sm">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="font-display text-base font-semibold text-[#F2F4FF]">
-                  Base de datos (GitHub Pages)
-                </h2>
-                <span className="font-mono text-xs text-[#B8BCE0] tabular-nums">
-                  data.json
-                </span>
-              </div>
-              <p className="text-[13px] leading-relaxed text-[#B8BCE0] text-pretty">
-                Descarga todos los cultos y eventos actuales y sube este archivo como{' '}
-                <code className="font-mono text-xs text-[#F2F4FF]">docs/data.json</code> en tu
-                repositorio para actualizar la página pública.
-              </p>
-              {lastUpdatedLabel && (
-                <span className="text-xs text-[#7E84B3] tabular-nums">
-                  {cultos.length} cultos · {eventos.length} eventos · Actualizado {lastUpdatedLabel}
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleDownloadJson}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-5 text-sm font-semibold text-white transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2F4FF]"
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              <span>Descargar data.json</span>
-            </button>
-
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => importJsonRef.current?.click()}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#1C2147] px-3 text-xs font-semibold text-[#F2F4FF] whitespace-nowrap transition-colors hover:bg-[#262C5C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
-              >
-                <FileUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Importar .json</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleSyncRemote()}
-                disabled={syncingRemote}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#1C2147] px-3 text-xs font-semibold text-[#F2F4FF] whitespace-nowrap transition-colors hover:bg-[#262C5C] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 shrink-0 ${syncingRemote ? 'animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-                <span>{syncingRemote ? 'Cargando...' : 'Cargar del repo'}</span>
-              </button>
-              <input
-                ref={importJsonRef}
-                type="file"
-                accept=".json,application/json"
-                className="sr-only"
-                onChange={handleImportJson}
-              />
-            </div>
-
-            {dbFeedback.text && (
-              <p
-                role="status"
-                aria-live="polite"
-                className={`text-xs font-medium ${
-                  dbFeedback.kind === 'error' ? 'text-[#FB7185]' : 'text-[#93C5FD]'
-                }`}
-              >
-                {dbFeedback.text}
-              </p>
-            )}
-          </div>
+          <GitHubSyncCard
+            cultosCount={cultos.length}
+            eventosCount={eventos.length}
+            lastUpdatedLabel={lastUpdatedLabel}
+            githubConfig={githubConfig}
+            syncingGitHub={syncingGitHub}
+            syncingRemote={syncingRemote}
+            lastCommitUrl={lastCommitUrl}
+            dbFeedback={dbFeedback}
+            onConfigChange={handleConfigChange}
+            onDisconnect={handleDisconnectGitHub}
+            onPushNow={handlePushNow}
+            onDownloadJson={handleDownloadJson}
+            onImportJsonClick={() => importJsonRef.current?.click()}
+            onSyncRemote={handleSyncRemote}
+            importInputRef={importJsonRef}
+            onImportFileChange={handleImportJson}
+          />
         </section>
 
         {/* Published List */}
@@ -847,7 +980,19 @@ export function AdminPage({
                 type="button"
                 onClick={() => {
                   const res = onRestoreSectionDefaults(activeSection);
-                  commitResult(res, 'Ejemplos restaurados');
+                  const ok = commitResult(res, 'Ejemplos restaurados');
+                  if (ok) {
+                    const nextStore: AppStoreData = isCultos
+                      ? { ...store, cultos: DEFAULT_STORE.cultos }
+                      : {
+                          ...store,
+                          eventos: [
+                            ...DEFAULT_STORE.eventos.filter((e) => e.categoria === activeSection),
+                            ...store.eventos.filter((e) => e.categoria !== activeSection),
+                          ],
+                        };
+                    void syncSnapshotIfConnected(nextStore, `Restaurar ejemplos en ${activeSection}`);
+                  }
                 }}
                 className="inline-flex items-center gap-2 rounded-full bg-[#1C2147] px-4 py-2 text-xs font-semibold text-[#F2F4FF] transition-colors duration-150 hover:bg-[#262C5C]"
               >
@@ -885,7 +1030,12 @@ export function AdminPage({
                               Enlace: {culto.mediaLink}
                             </span>
                           )}
-                          {!culto.mediaLink && culto.mediaName && (
+                          {!culto.mediaLink && culto.mediaSrc?.startsWith('./media/') && (
+                            <span className="truncate font-mono text-xs text-[#93C5FD]">
+                              {culto.mediaSrc}
+                            </span>
+                          )}
+                          {!culto.mediaLink && !culto.mediaSrc?.startsWith('./media/') && culto.mediaName && (
                             <span className="truncate text-xs font-medium text-[#93C5FD]">
                               Archivo: {culto.mediaName}
                             </span>
@@ -957,7 +1107,12 @@ export function AdminPage({
                               Enlace: {ev.mediaLink}
                             </span>
                           )}
-                          {!ev.mediaLink && ev.mediaName && (
+                          {!ev.mediaLink && ev.mediaSrc?.startsWith('./media/') && (
+                            <span className="truncate font-mono text-xs text-[#93C5FD]">
+                              {ev.mediaSrc}
+                            </span>
+                          )}
+                          {!ev.mediaLink && !ev.mediaSrc?.startsWith('./media/') && ev.mediaName && (
                             <span className="truncate text-xs font-medium text-[#93C5FD]">
                               Archivo: {ev.mediaName}
                             </span>
