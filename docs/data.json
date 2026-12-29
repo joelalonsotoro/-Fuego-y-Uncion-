@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T04:49:50.408Z",
+  "updatedAt": "2026-12-29T05:33:01.583Z",
   "cultos": [
     {
       "id": "item_1798519790399",
@@ -12,8 +12,8 @@
           "rol": "Ofrenda"
         }
       ],
-      "mediaSrc": "",
-      "mediaName": "",
+      "mediaSrc": "./media/crw_4408_1798522368131.jpg",
+      "mediaName": "crw_4408_1798522368131.jpg",
       "mediaLink": ""
     }
   ],
