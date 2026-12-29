@@ -1,69 +1,30 @@
 {
-  "updatedAt": "2026-12-28T00:00:00.000Z",
+  "updatedAt": "2026-12-29T00:20:30.977Z",
   "cultos": [
     {
-      "id": "c1",
-      "nombre": "Culto de Oración",
-      "fecha": "Martes, 29 dic",
+      "id": "item_1798503610516",
+      "nombre": "Jóvenes",
+      "fecha": "Martes 29 de diciembre",
       "hora": "8:00 PM",
       "partes": [
-        { "nombre": "Hna. Laura Méndez", "rol": "Dirección" },
-        { "nombre": "Ministerio Emmanuel", "rol": "Alabanza" },
-        { "nombre": "Hno. Carlos Rivera", "rol": "Oración inicial" },
-        { "nombre": "Ptr. David Morales", "rol": "Palabra" }
-      ]
-    },
-    {
-      "id": "c2",
-      "nombre": "Culto de Enseñanza",
-      "fecha": "Jueves, 31 dic",
-      "hora": "8:00 PM",
-      "partes": [
-        { "nombre": "Hno. Mateo Torres", "rol": "Dirección" },
-        { "nombre": "Sofía Vargas", "rol": "Alabanza" },
-        { "nombre": "Hna. Elena Cruz", "rol": "Lectura bíblica" },
-        { "nombre": "Ptra. Marta Morales", "rol": "Enseñanza" }
-      ]
-    },
-    {
-      "id": "c3",
-      "nombre": "Culto Dominical",
-      "fecha": "Domingo, 3 ene",
-      "hora": "9:30 AM",
-      "partes": [
-        { "nombre": "Hno. Andrés Navarro", "rol": "Dirección" },
-        { "nombre": "Coro Fuego y Unción", "rol": "Alabanza" },
-        { "nombre": "Hna. Lucía Peña", "rol": "Ofrendas" },
-        { "nombre": "Ptr. David Morales", "rol": "Predicación" }
-      ]
+        {
+          "nombre": "Joel",
+          "rol": "Ofrenda"
+        }
+      ],
+      "mediaName": "",
+      "mediaLink": ""
     }
   ],
   "eventos": [
     {
-      "id": "e1",
-      "categoria": "fotos",
-      "titulo": "Galería: Noche de Adoración",
-      "fecha": "27 dic 2026",
-      "descripcion": "Revive los momentos más especiales de nuestro último encuentro en el templo junto a toda la congregación.",
-      "mediaSrc": "",
-      "mediaLink": ""
-    },
-    {
-      "id": "e2",
-      "categoria": "videos",
-      "titulo": "Resumen: Culto de Nochebuena",
-      "fecha": "24 dic 2026",
-      "descripcion": "Mira el mensaje completo y los cantos especiales de nuestra celebración navideña en familia.",
-      "mediaSrc": "",
-      "mediaLink": ""
-    },
-    {
-      "id": "e3",
+      "id": "item_1798503628881",
       "categoria": "cumpleanos",
-      "titulo": "Cumpleaños de esta semana",
-      "fecha": "28 dic 2026",
-      "descripcion": "Celebramos con alegría la vida de Hna. Sofía Vargas (29 dic) y Hno. Mateo Torres (2 ene). ¡Dios los bendiga!",
+      "titulo": "Joel",
+      "fecha": "1 de Julio",
+      "descripcion": "Cake",
       "mediaSrc": "",
+      "mediaName": "",
       "mediaLink": ""
     }
   ]

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Pencil, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { Lock, Pencil, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { GitHubSyncCard } from '../components/GitHubSyncCard';
 import {
   DEFAULT_STORE,
@@ -38,6 +38,7 @@ interface AdminPageProps {
   onRestoreSectionDefaults: (section: AdminSection) => { ok: boolean; error?: string };
   onReplaceStore: (next: AppStoreData) => { ok: boolean; error?: string };
   onReloadFromRemote: () => Promise<{ ok: boolean; error?: string }>;
+  onLock?: () => void;
 }
 
 const SECTION_TABS: { key: AdminSection; label: string }[] = [
@@ -125,6 +126,7 @@ export function AdminPage({
   onRestoreSectionDefaults,
   onReplaceStore,
   onReloadFromRemote,
+  onLock,
 }: AdminPageProps) {
   const [activeSection, setActiveSection] = useState<AdminSection>('cultos');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -588,9 +590,21 @@ export function AdminPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1 px-1">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#F2F4FF] sm:text-[28px]">
-            Administrador
-          </h1>
+          <div className="flex items-center gap-3">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[#F2F4FF] sm:text-[28px]">
+              Administrador
+            </h1>
+            {onLock && (
+              <button
+                type="button"
+                onClick={onLock}
+                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-[#1C2147] px-3 text-xs font-semibold text-[#B8BCE0] whitespace-nowrap shrink-0 transition-colors hover:bg-[#262C5C] hover:text-[#F2F4FF]"
+              >
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Bloquear</span>
+              </button>
+            )}
+          </div>
           <p className="text-sm text-[#B8BCE0]">
             Publica, edita o elimina cultos y eventos sincronizados en tiempo real.
           </p>

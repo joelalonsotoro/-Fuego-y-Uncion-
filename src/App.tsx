@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import {
+  AdminAccessGate,
+  isAdminSessionUnlocked,
+  setAdminSessionUnlocked,
+} from './components/AdminAccessGate';
 import { AmbientBackground } from './components/AmbientBackground';
 import { BottomNav } from './components/BottomNav';
 import { EventModal } from './components/EventModal';
@@ -23,6 +28,7 @@ function readRouteFromHash(): RouteKey {
 export default function App() {
   const [route, setRoute] = useState<RouteKey>(() => readRouteFromHash());
   const [selectedEvento, setSelectedEvento] = useState<EventoItem | null>(null);
+  const [adminUnlocked, setAdminUnlocked] = useState<boolean>(() => isAdminSessionUnlocked());
   const {
     store,
     addCulto,
@@ -86,22 +92,33 @@ export default function App() {
           />
         )}
 
-        {route === 'administrador' && (
-          <AdminPage
-            store={store}
-            cultos={store.cultos}
-            eventos={store.eventos}
-            onAddCulto={addCulto}
-            onUpdateCulto={updateCulto}
-            onDeleteCulto={deleteCulto}
-            onAddEvento={addEvento}
-            onUpdateEvento={updateEvento}
-            onDeleteEvento={deleteEvento}
-            onRestoreSectionDefaults={restoreSectionDefaults}
-            onReplaceStore={replaceStore}
-            onReloadFromRemote={reloadFromRemote}
-          />
-        )}
+        {route === 'administrador' &&
+          (adminUnlocked ? (
+            <AdminPage
+              store={store}
+              cultos={store.cultos}
+              eventos={store.eventos}
+              onAddCulto={addCulto}
+              onUpdateCulto={updateCulto}
+              onDeleteCulto={deleteCulto}
+              onAddEvento={addEvento}
+              onUpdateEvento={updateEvento}
+              onDeleteEvento={deleteEvento}
+              onRestoreSectionDefaults={restoreSectionDefaults}
+              onReplaceStore={replaceStore}
+              onReloadFromRemote={reloadFromRemote}
+              onLock={() => {
+                setAdminSessionUnlocked(false);
+                setAdminUnlocked(false);
+                handleNavigate('inicio');
+              }}
+            />
+          ) : (
+            <AdminAccessGate
+              onUnlock={() => setAdminUnlocked(true)}
+              onCancel={() => handleNavigate('inicio')}
+            />
+          ))}
       </main>
 
       <footer className="relative z-10 mx-auto hidden w-full max-w-6xl border-t border-[#2D3366]/45 px-8 py-6 text-xs text-[#7E84B3] md:flex md:items-center md:justify-between">
