@@ -10,11 +10,15 @@ interface EventosPageProps {
   onSelectEvento: (evento: EventoItem) => void;
 }
 
-const FILTER_OPTIONS: { key: EventoFilter; label: string }[] = [
+const FILTER_OPTIONS: {
+  key: EventoFilter;
+  label: string;
+  icon?: typeof ImageIcon;
+}[] = [
   { key: 'todas', label: 'Todas' },
-  { key: 'fotos', label: 'Fotos' },
-  { key: 'videos', label: 'Videos' },
-  { key: 'cumpleanos', label: 'Cumpleaños' },
+  { key: 'fotos', label: 'Fotos', icon: ImageIcon },
+  { key: 'videos', label: 'Videos', icon: Video },
+  { key: 'cumpleanos', label: 'Cumpleaños', icon: Cake },
 ];
 
 function getCategoryIcon(categoria: EventoCategoria) {
@@ -51,20 +55,34 @@ export function EventosPage({ eventos, onSelectEvento }: EventosPageProps) {
         >
           {FILTER_OPTIONS.map((opt) => {
             const active = filter === opt.key;
+            const Icon = opt.icon;
             return (
               <button
                 key={opt.key}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-label={opt.label}
+                title={opt.label}
                 onClick={() => setFilter(opt.key)}
-                className={`min-h-[40px] rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#3B82F6] sm:px-4 ${
+                className={`flex min-h-[42px] min-w-[44px] items-center justify-center rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#3B82F6] sm:px-4 ${
                   active
                     ? 'bg-[#1C2147] text-[#F2F4FF]'
                     : 'text-[#B8BCE0] hover:text-[#F2F4FF]'
                 }`}
               >
-                {opt.label}
+                {Icon ? (
+                  <>
+                    <Icon
+                      className="h-[18px] w-[18px]"
+                      strokeWidth={active ? 2.3 : 1.9}
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">{opt.label}</span>
+                  </>
+                ) : (
+                  opt.label
+                )}
               </button>
             );
           })}

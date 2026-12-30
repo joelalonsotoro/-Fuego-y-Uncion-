@@ -36,6 +36,14 @@ export const GITHUB_PATHS = {
   relativeMediaPrefix: './media/',
 } as const;
 
+// Non-secret repository defaults. The Personal Access Token is NEVER hardcoded
+// in source code because GitHub Pages and public repositories expose client bundles.
+export const DEFAULT_GITHUB_REPO = {
+  owner: 'joelalonsotoro',
+  repo: '-Fuego-y-Uncion-',
+  branch: 'main',
+} as const;
+
 export function loadGitHubConfig(): GitHubConfig | null {
   try {
     const raw = window.localStorage.getItem(GITHUB_CONFIG_KEY);

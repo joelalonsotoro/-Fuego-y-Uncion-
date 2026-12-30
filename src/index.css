@@ -150,10 +150,10 @@
 }
 
 .glass-island {
-  background-color: rgba(17, 20, 45, 0.76);
+  background-color: rgba(14, 17, 40, 0.92);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(184, 188, 224, 0.16);
+  border: 1px solid rgba(184, 188, 224, 0.18);
 }
 
 @media (prefers-reduced-motion: reduce) {

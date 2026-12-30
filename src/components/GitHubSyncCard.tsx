@@ -12,6 +12,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import {
+  DEFAULT_GITHUB_REPO,
   GITHUB_PATHS,
   saveGitHubConfig,
   validateGitHubConnection,
@@ -57,18 +58,18 @@ export function GitHubSyncCard({
 }: GitHubSyncCardProps) {
   const [showConfigForm, setShowConfigForm] = useState(false);
   const [showToken, setShowToken] = useState(false);
-  const [owner, setOwner] = useState(githubConfig?.owner || '');
-  const [repo, setRepo] = useState(githubConfig?.repo || '');
-  const [branch, setBranch] = useState(githubConfig?.branch || 'main');
+  const [owner, setOwner] = useState(githubConfig?.owner || DEFAULT_GITHUB_REPO.owner);
+  const [repo, setRepo] = useState(githubConfig?.repo || DEFAULT_GITHUB_REPO.repo);
+  const [branch, setBranch] = useState(githubConfig?.branch || DEFAULT_GITHUB_REPO.branch);
   const [token, setToken] = useState(githubConfig?.token || '');
   const [autoSync, setAutoSync] = useState(githubConfig?.autoSync ?? true);
   const [testing, setTesting] = useState(false);
   const [formError, setFormError] = useState('');
 
   const handleOpenEdit = () => {
-    setOwner(githubConfig?.owner || '');
-    setRepo(githubConfig?.repo || '');
-    setBranch(githubConfig?.branch || 'main');
+    setOwner(githubConfig?.owner || DEFAULT_GITHUB_REPO.owner);
+    setRepo(githubConfig?.repo || DEFAULT_GITHUB_REPO.repo);
+    setBranch(githubConfig?.branch || DEFAULT_GITHUB_REPO.branch);
     setToken(githubConfig?.token || '');
     setAutoSync(githubConfig?.autoSync ?? true);
     setFormError('');
@@ -225,7 +226,7 @@ export function GitHubSyncCard({
                 required
                 value={owner}
                 onChange={(e) => setOwner(e.target.value)}
-                placeholder="tu-usuario"
+                placeholder={DEFAULT_GITHUB_REPO.owner}
                 autoComplete="off"
                 className="w-full rounded-lg border border-[#2D3366]/80 bg-[#0E1128] px-3 py-2 text-sm text-[#F2F4FF] placeholder:text-[#7E84B3] focus:border-[#3B82F6] focus:outline-none"
               />
@@ -240,7 +241,7 @@ export function GitHubSyncCard({
                 required
                 value={repo}
                 onChange={(e) => setRepo(e.target.value)}
-                placeholder="fuego-y-uncion"
+                placeholder={DEFAULT_GITHUB_REPO.repo}
                 autoComplete="off"
                 className="w-full rounded-lg border border-[#2D3366]/80 bg-[#0E1128] px-3 py-2 text-sm text-[#F2F4FF] placeholder:text-[#7E84B3] focus:border-[#3B82F6] focus:outline-none"
               />
