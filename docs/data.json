@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T05:24:25.414Z",
+  "updatedAt": "2026-12-30T05:29:02.339Z",
   "cultos": [
     {
       "id": "item_1798610380472",
@@ -28,8 +28,8 @@
           "rol": "Mensaje"
         }
       ],
-      "mediaSrc": "",
-      "mediaName": "",
+      "mediaSrc": "./media/img_2761_1798608517663.jpg",
+      "mediaName": "img_2761_1798608517663.jpg",
       "mediaLink": ""
     }
   ],
