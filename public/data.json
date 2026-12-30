@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T05:59:40.481Z",
+  "updatedAt": "2026-12-30T05:30:06.261Z",
   "cultos": [
     {
       "id": "item_1798610380472",
@@ -28,10 +28,43 @@
           "rol": "Mensaje"
         }
       ],
-      "mediaSrc": "",
-      "mediaName": "",
+      "mediaSrc": "./media/img_2761_1798608517663.jpg",
+      "mediaName": "img_2761_1798608517663.jpg",
       "mediaLink": ""
     }
   ],
-  "eventos": []
+  "eventos": [
+    {
+      "id": "item_1798608265414",
+      "categoria": "videos",
+      "titulo": "Cena de fin de año",
+      "fecha": "25 de diciembre",
+      "descripcion": "e",
+      "mediaSrc": "",
+      "mediaName": "",
+      "mediaLink": "https://youtu.be/9L_5yVTPKlY?si=gvwD5aZokL1pSbla"
+    },
+    {
+      "id": "item_1798608126768",
+      "categoria": "fotos",
+      "titulo": "Cena de fin de año",
+      "fecha": "25 de diciembre",
+      "descripcion": "Gracias Dios",
+      "mediaSrc": "./media/crw_4408_1798608063421.jpg",
+      "mediaName": "crw_4408_1798608063421.jpg",
+      "mediaLink": "",
+      "mediaItems": [
+        {
+          "src": "./media/crw_4408_1798608063421.jpg",
+          "name": "crw_4408_1798608063421.jpg",
+          "type": "image"
+        },
+        {
+          "src": "./media/crw_4403_1798608085964.jpg",
+          "name": "crw_4403_1798608085964.jpg",
+          "type": "image"
+        }
+      ]
+    }
+  ]
 }

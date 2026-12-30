@@ -701,12 +701,13 @@ export function AdminPage({
     setConfirmDeleteId(null);
 
     let extraNote: string | undefined;
-    if (githubConfig && githubConfig.autoSync && targetMediaPaths.length > 0) {
+    let deleteErrors: string[] = [];
+    const activeConfig = githubConfig || loadGitHubConfig();
+    if (activeConfig && activeConfig.autoSync && targetMediaPaths.length > 0) {
       const stillReferenced = collectReferencedMediaPaths(nextStore);
       const pathsToDelete = targetMediaPaths.filter((p) => !stillReferenced.has(p));
 
       let deletedCount = 0;
-      const failedNames: string[] = [];
 
       for (let i = 0; i < pathsToDelete.length; i += 1) {
         const repoPath = pathsToDelete[i];
@@ -716,16 +717,17 @@ export function AdminPage({
             : 'Eliminando archivo de GitHub...'
         );
         setStatusKind('idle');
-        const delRes = await deleteMediaFromGitHub(githubConfig, repoPath, targetLabel);
+        const delRes = await deleteMediaFromGitHub(activeConfig, repoPath, targetLabel);
         if (delRes.ok) {
           if (delRes.deleted) deletedCount += 1;
         } else {
-          failedNames.push(repoPath.split('/').pop() || repoPath);
+          const shortName = repoPath.split('/').pop() || repoPath;
+          deleteErrors.push(delRes.error ? `${shortName}: ${delRes.error}` : shortName);
         }
       }
 
-      if (failedNames.length > 0) {
-        extraNote = `No se pudieron borrar de GitHub: ${failedNames.join(', ')}.`;
+      if (deleteErrors.length > 0) {
+        extraNote = `No se pudieron borrar de GitHub — ${deleteErrors.join(' | ')}`;
       } else if (deletedCount > 0) {
         extraNote =
           deletedCount === 1
@@ -734,10 +736,20 @@ export function AdminPage({
       }
     }
 
-    setStatusMessage('Eliminado y sincronizado');
-    setStatusKind('ok');
-
     await syncSnapshotIfConnected(nextStore, `Eliminar: ${targetLabel}`, extraNote);
+
+    if (deleteErrors.length > 0) {
+      setStatusMessage('Publicación eliminada, pero falló borrar archivo en GitHub');
+      setStatusKind('error');
+      setDbFeedback({
+        text: extraNote || 'No se pudieron eliminar los archivos en docs/media/.',
+        kind: 'error',
+      });
+    } else {
+      setStatusMessage(extraNote ? `Eliminado · ${extraNote}` : 'Eliminado y sincronizado');
+      setStatusKind('ok');
+    }
+
     setDeletingId(null);
   };
 

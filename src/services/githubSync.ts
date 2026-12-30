@@ -172,13 +172,28 @@ function encodeRepoPath(repoPath: string): string {
     .join('/');
 }
 
-function buildHeaders(token: string): HeadersInit {
-  return {
+function buildHeaders(token: string, includeContentType = true): HeadersInit {
+  const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     Authorization: `Bearer ${token}`,
     'X-GitHub-Api-Version': '2022-11-28',
-    'Content-Type': 'application/json',
   };
+  if (includeContentType) {
+    headers['Content-Type'] = 'application/json';
+  }
+  return headers;
+}
+
+async function extractGitHubErrorMessage(res: Response, fallback: string): Promise<string> {
+  try {
+    const data = (await res.json()) as { message?: string };
+    if (data && typeof data.message === 'string' && data.message.trim()) {
+      return `${formatGitHubError(res.status, fallback)} (${data.message.trim()})`;
+    }
+  } catch {
+    // Ignore JSON parse errors
+  }
+  return formatGitHubError(res.status, fallback);
 }
 
 function formatGitHubError(status: number, fallback: string): string {
@@ -215,12 +230,12 @@ export async function validateGitHubConnection(
   try {
     const repoRes = await fetch(
       `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
-      { headers: buildHeaders(token) }
+      { headers: buildHeaders(token, false) }
     );
     if (!repoRes.ok) {
       return {
         ok: false,
-        error: formatGitHubError(repoRes.status, 'No se pudo acceder al repositorio.'),
+        error: await extractGitHubErrorMessage(repoRes, 'No se pudo acceder al repositorio.'),
       };
     }
     const repoData = (await repoRes.json()) as {
@@ -230,7 +245,7 @@ export async function validateGitHubConnection(
 
     const branchRes = await fetch(
       `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches/${encodeURIComponent(branch)}`,
-      { headers: buildHeaders(token) }
+      { headers: buildHeaders(token, false) }
     );
     if (!branchRes.ok) {
       return {
@@ -252,27 +267,96 @@ export async function validateGitHubConnection(
   }
 }
 
+interface GitHubDirItem {
+  name?: string;
+  path?: string;
+  sha?: string;
+  type?: string;
+}
+
+async function fetchFileShaFromTree(
+  config: GitHubConfig,
+  repoPath: string
+): Promise<{ found: boolean; sha?: string; error?: string }> {
+  const url = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/git/trees/${encodeURIComponent(config.branch)}?recursive=1`;
+  const res = await fetch(url, {
+    headers: buildHeaders(config.token, false),
+    cache: 'no-store',
+  });
+  if (res.status === 404) {
+    return { found: false };
+  }
+  if (!res.ok) {
+    return {
+      found: false,
+      error: await extractGitHubErrorMessage(res, 'No se pudo leer el árbol del repositorio.'),
+    };
+  }
+  const data = (await res.json()) as {
+    tree?: { path?: string; sha?: string; type?: string }[];
+  };
+  const match = data.tree?.find((entry) => entry.path === repoPath && entry.type === 'blob');
+  return match?.sha ? { found: true, sha: match.sha } : { found: false };
+}
+
 async function fetchFileSha(
   config: GitHubConfig,
   repoPath: string
 ): Promise<{ exists: boolean; sha?: string; error?: string }> {
-  const url = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/${encodeRepoPath(repoPath)}?ref=${encodeURIComponent(config.branch)}`;
-  const res = await fetch(url, {
-    headers: buildHeaders(config.token),
+  const slashIdx = repoPath.lastIndexOf('/');
+  const parentDir = slashIdx > 0 ? repoPath.slice(0, slashIdx) : '';
+  const targetName = slashIdx > 0 ? repoPath.slice(slashIdx + 1) : repoPath;
+
+  // Query parent directory first because GitHub's single-file GET /contents
+  // returns 403 "too_large" for any file larger than 1 MB, while directory
+  // listings return the blob SHA regardless of file size.
+  const dirUrl = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents${
+    parentDir ? `/${encodeRepoPath(parentDir)}` : ''
+  }?ref=${encodeURIComponent(config.branch)}`;
+
+  const dirRes = await fetch(dirUrl, {
+    headers: buildHeaders(config.token, false),
     cache: 'no-store',
   });
 
-  if (res.status === 404) {
+  if (dirRes.status === 404) {
     return { exists: false };
   }
-  if (!res.ok) {
+
+  if (dirRes.ok) {
+    const listing = (await dirRes.json()) as unknown;
+    if (Array.isArray(listing)) {
+      const match = (listing as GitHubDirItem[]).find(
+        (item) => item.path === repoPath || item.name === targetName
+      );
+      if (match?.sha) {
+        return { exists: true, sha: match.sha };
+      }
+      // Directories with >1000 items are truncated by /contents; confirm via git tree
+      if (listing.length >= 1000) {
+        const treeRes = await fetchFileShaFromTree(config, repoPath);
+        if (treeRes.error) return { exists: false, error: treeRes.error };
+        return treeRes.found ? { exists: true, sha: treeRes.sha } : { exists: false };
+      }
+      return { exists: false };
+    }
+  }
+
+  // Fallback to Git Trees API (handles any file size and large directories)
+  const treeRes = await fetchFileShaFromTree(config, repoPath);
+  if (treeRes.found && treeRes.sha) {
+    return { exists: true, sha: treeRes.sha };
+  }
+  if (!dirRes.ok) {
     return {
       exists: false,
-      error: formatGitHubError(res.status, 'No se pudo leer el archivo en GitHub.'),
+      error: await extractGitHubErrorMessage(dirRes, 'No se pudo leer el archivo en GitHub.'),
     };
   }
-  const data = (await res.json()) as { sha?: string };
-  return { exists: true, sha: data.sha };
+  if (treeRes.error) {
+    return { exists: false, error: treeRes.error };
+  }
+  return { exists: false };
 }
 
 export async function uploadMediaToGitHub(
@@ -350,6 +434,11 @@ export function resolveRepoMediaPath(src?: string): string | null {
   }
 
   // Prevent path traversal or empty segments
+  try {
+    relativeName = decodeURIComponent(relativeName);
+  } catch {
+    // Keep raw relativeName if not valid percent-encoding
+  }
   if (!relativeName || relativeName.includes('..') || relativeName.startsWith('/')) {
     return null;
   }
@@ -425,7 +514,7 @@ export async function deleteMediaFromGitHub(
           ok: false,
           deleted: false,
           repoPath,
-          error: formatGitHubError(res.status, `No se pudo eliminar ${fileName} de GitHub.`),
+          error: await extractGitHubErrorMessage(res, `No se pudo eliminar ${fileName} de GitHub.`),
         };
       }
       return { ok: true, deleted: true, repoPath };
