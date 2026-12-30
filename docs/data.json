@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T05:29:43.192Z",
+  "updatedAt": "2026-12-30T05:30:06.261Z",
   "cultos": [
     {
       "id": "item_1798610380472",
@@ -34,16 +34,6 @@
     }
   ],
   "eventos": [
-    {
-      "id": "item_1798608583192",
-      "categoria": "fotos",
-      "titulo": "gtgtg",
-      "fecha": "gtgt",
-      "descripcion": "gtgt",
-      "mediaSrc": "",
-      "mediaName": "",
-      "mediaLink": ""
-    },
     {
       "id": "item_1798608265414",
       "categoria": "videos",
