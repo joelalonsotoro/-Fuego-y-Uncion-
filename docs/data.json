@@ -1,23 +1,5 @@
 {
-  "updatedAt": "2026-12-30T05:36:39.011Z",
+  "updatedAt": "2026-12-30T05:37:20.109Z",
   "cultos": [],
-  "eventos": [
-    {
-      "id": "item_1798608999011",
-      "categoria": "fotos",
-      "titulo": "Cena de fin de año",
-      "fecha": "25 de diciembre",
-      "descripcion": "uuy",
-      "mediaSrc": "./media/img_0258_1798608990870.jpg",
-      "mediaName": "img_0258_1798608990870.jpg",
-      "mediaLink": "",
-      "mediaItems": [
-        {
-          "src": "./media/img_0258_1798608990870.jpg",
-          "name": "img_0258_1798608990870.jpg",
-          "type": "image"
-        }
-      ]
-    }
-  ]
+  "eventos": []
 }
