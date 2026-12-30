@@ -1,5 +1,37 @@
 {
-  "updatedAt": "2026-12-30T05:40:07.011Z",
-  "cultos": [],
+  "updatedAt": "2026-12-30T05:59:40.481Z",
+  "cultos": [
+    {
+      "id": "item_1798610380472",
+      "nombre": "Jóvenes",
+      "fecha": "Martes 29bde diciembre",
+      "hora": "8:00 PM",
+      "partes": [
+        {
+          "nombre": "Joseph",
+          "rol": "Dirección"
+        },
+        {
+          "nombre": "Dairon y Rafael",
+          "rol": "Ofrendas"
+        },
+        {
+          "nombre": "Joel",
+          "rol": "Lectura Biblica"
+        },
+        {
+          "nombre": "Daimaris",
+          "rol": "Alabanza"
+        },
+        {
+          "nombre": "José Luis",
+          "rol": "Mensaje"
+        }
+      ],
+      "mediaSrc": "",
+      "mediaName": "",
+      "mediaLink": ""
+    }
+  ],
   "eventos": []
 }
