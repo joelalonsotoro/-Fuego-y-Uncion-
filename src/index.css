@@ -42,33 +42,6 @@
   }
 }
 
-@keyframes orbFloatA {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(32px, 40px, 0) scale(1.08);
-  }
-}
-
-@keyframes orbFloatB {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-36px, -28px, 0) scale(1.1);
-  }
-}
-
-@keyframes orbFloatC {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(24px, -32px, 0) scale(1.06);
-  }
-}
-
 @keyframes rippleWave {
   to {
     transform: scale(2.6);
@@ -85,42 +58,6 @@
     opacity: 1;
     transform: scale(1) translateY(0);
   }
-}
-
-.ambient-orb {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(68px);
-  pointer-events: none;
-  will-change: transform, opacity;
-  transition: transform 420ms cubic-bezier(0.2, 0, 0, 1), opacity 300ms ease-out;
-}
-
-.ambient-orb-1 {
-  width: min(48vw, 480px);
-  height: min(48vw, 480px);
-  bottom: -100px;
-  left: -40px;
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.48) 0%, rgba(30, 58, 138, 0) 72%);
-  animation: orbFloatA 12s ease-in-out infinite;
-}
-
-.ambient-orb-2 {
-  width: min(44vw, 440px);
-  height: min(44vw, 440px);
-  top: 80px;
-  right: -90px;
-  background: radial-gradient(circle, rgba(244, 63, 94, 0.36) 0%, rgba(244, 63, 94, 0) 72%);
-  animation: orbFloatB 15s ease-in-out infinite;
-}
-
-.ambient-orb-3 {
-  width: min(42vw, 420px);
-  height: min(42vw, 420px);
-  top: 34%;
-  left: -100px;
-  background: radial-gradient(circle, rgba(147, 51, 234, 0.38) 0%, rgba(147, 51, 234, 0) 72%);
-  animation: orbFloatC 14s ease-in-out infinite;
 }
 
 .ripple-host {
@@ -157,10 +94,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ambient-orb {
-    animation: none;
-    transition: none;
-  }
   .ripple-wave {
     display: none;
   }
