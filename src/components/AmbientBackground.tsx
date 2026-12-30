@@ -1,163 +1,28 @@
 import { useEffect, useRef } from 'react';
 
-interface Orb {
+interface SoftGlow {
   baseX: number;
   baseY: number;
   x: number;
   y: number;
-  vx: number;
-  vy: number;
   radiusRatio: number;
   freqX: number;
   freqY: number;
   phase: number;
   ampX: number;
   ampY: number;
+  scrollParallaxX: number;
+  scrollParallaxY: number;
   color: [number, number, number];
   alpha: number;
-  pullFactor: number;
 }
 
-interface DustParticle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  alpha: number;
-  twinklePhase: number;
-  twinkleSpeed: number;
-  color: [number, number, number];
-  glow: number;
-}
-
-interface TouchWave {
+interface Ripple {
   x: number;
   y: number;
   radius: number;
   maxRadius: number;
   alpha: number;
-  lineWidth: number;
-  color: [number, number, number];
-}
-
-interface Spark {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  life: number;
-  maxLife: number;
-  color: [number, number, number];
-}
-
-const PALETTE: [number, number, number][] = [
-  [59, 130, 246],  // Royal blue
-  [147, 51, 234],  // Deep violet
-  [244, 63, 94],   // Rose
-  [251, 146, 60],  // Warm flame amber
-];
-
-function createOrbs(): Orb[] {
-  return [
-    {
-      baseX: 0.16,
-      baseY: 0.82,
-      x: 0.16,
-      y: 0.82,
-      vx: 0,
-      vy: 0,
-      radiusRatio: 0.44,
-      freqX: 0.00022,
-      freqY: 0.00018,
-      phase: 0.2,
-      ampX: 0.09,
-      ampY: 0.07,
-      color: [37, 99, 235],
-      alpha: 0.34,
-      pullFactor: 0.18,
-    },
-    {
-      baseX: 0.86,
-      baseY: 0.2,
-      x: 0.86,
-      y: 0.2,
-      vx: 0,
-      vy: 0,
-      radiusRatio: 0.4,
-      freqX: 0.00019,
-      freqY: 0.00024,
-      phase: 2.1,
-      ampX: 0.08,
-      ampY: 0.09,
-      color: [244, 63, 94],
-      alpha: 0.26,
-      pullFactor: 0.22,
-    },
-    {
-      baseX: 0.14,
-      baseY: 0.38,
-      x: 0.14,
-      y: 0.38,
-      vx: 0,
-      vy: 0,
-      radiusRatio: 0.38,
-      freqX: 0.00017,
-      freqY: 0.00021,
-      phase: 4.0,
-      ampX: 0.07,
-      ampY: 0.08,
-      color: [147, 51, 234],
-      alpha: 0.28,
-      pullFactor: 0.16,
-    },
-    {
-      baseX: 0.72,
-      baseY: 0.76,
-      x: 0.72,
-      y: 0.76,
-      vx: 0,
-      vy: 0,
-      radiusRatio: 0.34,
-      freqX: 0.00021,
-      freqY: 0.00016,
-      phase: 5.3,
-      ampX: 0.08,
-      ampY: 0.06,
-      color: [251, 146, 60],
-      alpha: 0.18,
-      pullFactor: 0.24,
-    },
-  ];
-}
-
-function createDust(width: number, height: number): DustParticle[] {
-  const count = width < 640 ? 34 : 56;
-  const particles: DustParticle[] = [];
-  for (let i = 0; i < count; i += 1) {
-    const color =
-      i % 5 === 0
-        ? PALETTE[3]
-        : i % 4 === 0
-        ? PALETTE[2]
-        : i % 3 === 0
-        ? PALETTE[1]
-        : [208, 220, 255];
-    particles.push({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.24,
-      vy: -(0.14 + Math.random() * 0.34),
-      size: 1.0 + Math.random() * 2.1,
-      alpha: 0.22 + Math.random() * 0.45,
-      twinklePhase: Math.random() * Math.PI * 2,
-      twinkleSpeed: 0.0014 + Math.random() * 0.0024,
-      color: color as [number, number, number],
-      glow: 0,
-    });
-  }
-  return particles;
 }
 
 export function AmbientBackground() {
@@ -178,33 +43,84 @@ export function AmbientBackground() {
     let height = Math.max(1, window.innerHeight);
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const orbs = createOrbs();
-    let dust = createDust(width, height);
-    let waves: TouchWave[] = [];
-    let sparks: Spark[] = [];
+    const glows: SoftGlow[] = [
+      {
+        baseX: 0.2,
+        baseY: 0.16,
+        x: 0.2,
+        y: 0.16,
+        radiusRatio: 0.56,
+        freqX: 0.00014,
+        freqY: 0.00011,
+        phase: 0.4,
+        ampX: 0.06,
+        ampY: 0.04,
+        scrollParallaxX: 0.22,
+        scrollParallaxY: 0.38,
+        color: [59, 130, 246], // Clean royal blue
+        alpha: 0.2,
+      },
+      {
+        baseX: 0.84,
+        baseY: 0.78,
+        x: 0.84,
+        y: 0.78,
+        radiusRatio: 0.52,
+        freqX: 0.00012,
+        freqY: 0.00015,
+        phase: 2.6,
+        ampX: 0.05,
+        ampY: 0.05,
+        scrollParallaxX: -0.18,
+        scrollParallaxY: -0.42,
+        color: [99, 102, 241], // Soft indigo
+        alpha: 0.18,
+      },
+      {
+        baseX: 0.76,
+        baseY: 0.22,
+        x: 0.76,
+        y: 0.22,
+        radiusRatio: 0.38,
+        freqX: 0.0001,
+        freqY: 0.00013,
+        phase: 4.4,
+        ampX: 0.04,
+        ampY: 0.04,
+        scrollParallaxX: -0.12,
+        scrollParallaxY: 0.28,
+        color: [168, 85, 247], // Subtle violet accent
+        alpha: 0.11,
+      },
+    ];
+
+    let ripples: Ripple[] = [];
 
     const pointer = {
       x: width * 0.5,
-      y: height * 0.42,
+      y: height * 0.35,
+      targetX: width * 0.5,
+      targetY: height * 0.35,
       active: false,
       down: false,
-      glow: 0,
-      lastTrailAt: 0,
+      strength: 0,
     };
 
-    let colorIndex = 0;
+    const scroll = {
+      rawY: window.scrollY || 0,
+      smoothY: window.scrollY || 0,
+      velocity: 0,
+      ratio: 0,
+    };
+
     let rafId: number | null = null;
     let lastTime = performance.now();
-    let scrollRatio = 0;
 
-    const updateScrollRatio = () => {
-      const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      scrollRatio = Math.min(1, Math.max(0, window.scrollY / docH));
+    const updateScrollTarget = () => {
+      scroll.rawY = window.scrollY || 0;
     };
 
     const resize = () => {
-      const prevW = width;
-      const prevH = height;
       width = Math.max(1, window.innerWidth);
       height = Math.max(1, window.innerHeight);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -214,83 +130,6 @@ export function AmbientBackground() {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      if (Math.abs(width - prevW) > 120 || Math.abs(height - prevH) > 120) {
-        dust = createDust(width, height);
-      } else {
-        const sx = width / prevW;
-        const sy = height / prevH;
-        for (const p of dust) {
-          p.x *= sx;
-          p.y *= sy;
-        }
-      }
-      updateScrollRatio();
-    };
-
-    const spawnTouchBurst = (x: number, y: number, strength = 1) => {
-      const color = PALETTE[colorIndex % PALETTE.length];
-      colorIndex += 1;
-
-      const baseMax = Math.min(width, height) * (0.28 + 0.08 * strength);
-      waves.push({
-        x,
-        y,
-        radius: 8,
-        maxRadius: baseMax,
-        alpha: 0.42 * strength,
-        lineWidth: 2,
-        color,
-      });
-
-      if (strength >= 0.9) {
-        const secondaryColor = PALETTE[(colorIndex + 1) % PALETTE.length];
-        waves.push({
-          x,
-          y,
-          radius: 2,
-          maxRadius: baseMax * 0.65,
-          alpha: 0.28,
-          lineWidth: 1.5,
-          color: secondaryColor,
-        });
-      }
-
-      // Repel nearby ambient motes and illuminate them
-      const influenceRadius = Math.max(150, Math.min(width, height) * 0.32);
-      for (const p of dust) {
-        const dx = p.x - x;
-        const dy = p.y - y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 0 && dist < influenceRadius) {
-          const factor = (1 - dist / influenceRadius) * 2.8 * strength;
-          p.vx += (dx / dist) * factor;
-          p.vy += (dy / dist) * factor;
-          p.glow = Math.min(1, p.glow + (1 - dist / influenceRadius) * 0.95);
-        }
-      }
-
-      // Delicate ember sparks radiating from touch point
-      const sparkCount = strength >= 0.9 ? (width < 640 ? 11 : 14) : 4;
-      for (let i = 0; i < sparkCount; i += 1) {
-        const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.45;
-        const speed = (0.8 + Math.random() * 2.2) * strength;
-        const sparkColor = Math.random() > 0.35 ? color : [242, 244, 255];
-        sparks.push({
-          x,
-          y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.35,
-          size: 1.2 + Math.random() * 2.2,
-          life: 0,
-          maxLife: 520 + Math.random() * 480,
-          color: sparkColor as [number, number, number],
-        });
-      }
-
-      // Keep arrays bounded on rapid taps
-      if (waves.length > 14) waves = waves.slice(-14);
-      if (sparks.length > 90) sparks = sparks.slice(-90);
     };
 
     const drawFrame = (now: number, staticOnly = false) => {
@@ -298,188 +137,202 @@ export function AmbientBackground() {
       const dtScale = dt / 16.67;
       lastTime = now;
 
-      ctx.clearRect(0, 0, width, height);
+      // Smooth scroll state & velocity
+      const prevSmoothY = scroll.smoothY;
+      if (staticOnly) {
+        scroll.smoothY = scroll.rawY;
+        scroll.velocity = 0;
+      } else {
+        scroll.smoothY += (scroll.rawY - scroll.smoothY) * Math.min(1, 0.1 * dtScale);
+        scroll.velocity = (scroll.smoothY - prevSmoothY) / dtScale;
+      }
+      const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      scroll.ratio = Math.min(1, Math.max(0, scroll.smoothY / docH));
+      const speedBoost = Math.min(1, Math.abs(scroll.velocity) / 28);
 
-      // Subtle deep indigo base gradient for richer depth
-      const baseGrad = ctx.createLinearGradient(0, 0, width * 0.3, height);
-      baseGrad.addColorStop(0, '#090B20');
-      baseGrad.addColorStop(0.5, '#08091A');
-      baseGrad.addColorStop(1, '#0C0D26');
+      // Smooth pointer tracking
+      if (!staticOnly) {
+        pointer.x += (pointer.targetX - pointer.x) * Math.min(1, 0.14 * dtScale);
+        pointer.y += (pointer.targetY - pointer.y) * Math.min(1, 0.14 * dtScale);
+        const targetStrength = pointer.down ? 1 : pointer.active ? 0.65 : 0;
+        pointer.strength += (targetStrength - pointer.strength) * Math.min(1, 0.1 * dtScale);
+      }
+
+      // 1. Clean midnight base gradient
+      const baseGrad = ctx.createLinearGradient(0, 0, 0, height);
+      baseGrad.addColorStop(0, '#070817');
+      baseGrad.addColorStop(0.55, '#080A1D');
+      baseGrad.addColorStop(1, '#0B0D24');
       ctx.fillStyle = baseGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // 1. Drifting aurora orbs with smooth touch attraction
-      const minDim = Math.max(width, height);
+      // 2. Soft modern aurora glows with gentle drift & scroll parallax
+      const maxDim = Math.max(width, height);
       const pointerNx = pointer.x / Math.max(1, width);
       const pointerNy = pointer.y / Math.max(1, height);
 
-      for (const orb of orbs) {
-        const floatX = orb.baseX + Math.sin(now * orb.freqX + orb.phase) * orb.ampX;
-        const floatY =
-          orb.baseY +
-          Math.cos(now * orb.freqY + orb.phase) * orb.ampY -
-          (scrollRatio - 0.5) * 0.08;
+      for (const g of glows) {
+        const driftX = staticOnly ? 0 : Math.sin(now * g.freqX + g.phase) * g.ampX;
+        const driftY = staticOnly ? 0 : Math.cos(now * g.freqY + g.phase) * g.ampY;
+        const parallaxX = (scroll.ratio - 0.5) * g.scrollParallaxX;
+        const parallaxY = (scroll.ratio - 0.5) * g.scrollParallaxY;
 
-        const targetX = pointer.active
-          ? floatX + (pointerNx - floatX) * orb.pullFactor
-          : floatX;
-        const targetY = pointer.active
-          ? floatY + (pointerNy - floatY) * orb.pullFactor
-          : floatY;
+        let targetX = g.baseX + driftX + parallaxX;
+        let targetY = g.baseY + driftY + parallaxY;
 
-        if (staticOnly) {
-          orb.x = orb.baseX;
-          orb.y = orb.baseY;
-        } else {
-          orb.x += (targetX - orb.x) * 0.035 * dtScale;
-          orb.y += (targetY - orb.y) * 0.035 * dtScale;
+        if (!staticOnly && pointer.strength > 0.05) {
+          targetX += (pointerNx - targetX) * 0.09 * pointer.strength;
+          targetY += (pointerNy - targetY) * 0.09 * pointer.strength;
         }
 
-        const cx = orb.x * width;
-        const cy = orb.y * height;
-        const r = Math.min(minDim * orb.radiusRatio, 540);
-        const pulse = staticOnly
-          ? 1
-          : 1 + Math.sin(now * 0.0007 + orb.phase) * 0.06 + pointer.glow * 0.05;
+        if (staticOnly) {
+          g.x = targetX;
+          g.y = targetY;
+        } else {
+          g.x += (targetX - g.x) * Math.min(1, 0.06 * dtScale);
+          g.y += (targetY - g.y) * Math.min(1, 0.06 * dtScale);
+        }
 
-        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * pulse);
-        const [cr, cg, cb] = orb.color;
-        grad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${orb.alpha})`);
-        grad.addColorStop(0.45, `rgba(${cr}, ${cg}, ${cb}, ${orb.alpha * 0.42})`);
+        const cx = g.x * width;
+        const cy = g.y * height;
+        const r = Math.min(maxDim * g.radiusRatio, 680) * (1 + speedBoost * 0.08);
+        const alpha = g.alpha + speedBoost * 0.035;
+        const [cr, cg, cb] = g.color;
+
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        grad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${alpha})`);
+        grad.addColorStop(0.5, `rgba(${cr}, ${cg}, ${cb}, ${alpha * 0.35})`);
         grad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
 
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(cx, cy, r * pulse, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // 2. Soft halo following active touch/cursor
-      if (!staticOnly) {
-        const targetGlow = pointer.down ? 1 : pointer.active ? 0.55 : 0;
-        pointer.glow += (targetGlow - pointer.glow) * 0.08 * dtScale;
+      // 3. Soft diagonal light band moving subtly with scroll
+      const bandY = height * (0.12 + scroll.ratio * 0.76);
+      const bandGrad = ctx.createLinearGradient(0, bandY - 140, width * 0.35, bandY + 140);
+      bandGrad.addColorStop(0, 'rgba(96, 165, 250, 0)');
+      bandGrad.addColorStop(0.5, `rgba(129, 140, 248, ${0.035 + speedBoost * 0.035})`);
+      bandGrad.addColorStop(1, 'rgba(96, 165, 250, 0)');
+      ctx.fillStyle = bandGrad;
+      ctx.fillRect(0, bandY - 140, width, 280);
 
-        if (pointer.glow > 0.02) {
-          const haloRadius = Math.min(width, height) * (pointer.down ? 0.34 : 0.28);
-          const halo = ctx.createRadialGradient(
-            pointer.x,
-            pointer.y,
-            0,
-            pointer.x,
-            pointer.y,
-            haloRadius
-          );
-          halo.addColorStop(0, `rgba(96, 165, 250, ${0.2 * pointer.glow})`);
-          halo.addColorStop(0.45, `rgba(147, 51, 234, ${0.1 * pointer.glow})`);
-          halo.addColorStop(1, 'rgba(8, 9, 26, 0)');
-          ctx.fillStyle = halo;
-          ctx.beginPath();
-          ctx.arc(pointer.x, pointer.y, haloRadius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
+      // 4. Minimal architectural dot grid reactive to scroll and touch
+      const spacing = width < 640 ? 32 : 38;
+      const scrollOffsetY = -(scroll.smoothY * 0.22) % spacing;
+      const pointerRadius = width < 640 ? 150 : 210;
+      const cols = Math.ceil(width / spacing) + 1;
+      const rows = Math.ceil(height / spacing) + 2;
 
-      // 3. Expanding concentric touch waves
-      if (!staticOnly && waves.length > 0) {
-        const nextWaves: TouchWave[] = [];
-        for (const w of waves) {
-          w.radius += (w.maxRadius - w.radius) * 0.075 * dtScale + 1.4 * dtScale;
-          w.alpha *= Math.pow(0.94, dtScale);
-          if (w.alpha > 0.015 && w.radius < w.maxRadius * 1.05) {
-            const [wr, wg, wb] = w.color;
-            ctx.strokeStyle = `rgba(${wr}, ${wg}, ${wb}, ${w.alpha})`;
-            ctx.lineWidth = w.lineWidth;
-            ctx.beginPath();
-            ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
-            ctx.stroke();
-            nextWaves.push(w);
+      // Update expanding ripples (used to subtly lift/brighten dots too)
+      if (!staticOnly && ripples.length > 0) {
+        const nextRipples: Ripple[] = [];
+        for (const r of ripples) {
+          r.radius += (r.maxRadius - r.radius) * 0.08 * dtScale + 1.6 * dtScale;
+          r.alpha *= Math.pow(0.935, dtScale);
+          if (r.alpha > 0.012 && r.radius < r.maxRadius * 1.05) {
+            nextRipples.push(r);
           }
         }
-        waves = nextWaves;
+        ripples = nextRipples;
       }
 
-      // 4. Floating luminous embers / sanctuary dust
-      for (const p of dust) {
-        if (!staticOnly) {
-          const sway = Math.sin(now * 0.0008 + p.twinklePhase) * 0.02;
-          p.x += (p.vx + sway) * dtScale;
-          p.y += p.vy * dtScale;
+      for (let row = -1; row < rows; row += 1) {
+        const baseY = row * spacing + scrollOffsetY;
+        if (baseY < -spacing || baseY > height + spacing) continue;
 
-          // Gentle velocity damping back to calm upward drift
-          p.vx *= Math.pow(0.97, dtScale);
-          p.vy = p.vy * Math.pow(0.97, dtScale) + -0.22 * (1 - Math.pow(0.97, dtScale));
-          p.glow = Math.max(0, p.glow - 0.018 * dtScale);
+        // Subtle fade near top/bottom edges
+        const edgeFade = Math.min(1, baseY / 90, (height - baseY) / 90);
+        if (edgeFade <= 0.02) continue;
 
-          // Gentle swirl pull near active touch/drag
-          if (pointer.active && pointer.glow > 0.2) {
-            const dx = pointer.x - p.x;
-            const dy = pointer.y - p.y;
+        // Horizontal wave band from scroll position
+        const distFromBand = Math.abs(baseY - bandY);
+        const bandHighlight = Math.max(0, 1 - distFromBand / 170) * (0.14 + speedBoost * 0.14);
+
+        for (let col = 0; col < cols; col += 1) {
+          const baseX = col * spacing + (spacing * 0.5);
+          let dxDot = 0;
+          let dyDot = 0;
+          let boost = bandHighlight;
+
+          // Pointer / touch proximity illumination
+          if (!staticOnly && pointer.strength > 0.03) {
+            const dx = baseX - pointer.x;
+            const dy = baseY - pointer.y;
             const dist = Math.hypot(dx, dy);
-            if (dist > 14 && dist < 130) {
-              const swirl = (1 - dist / 130) * 0.06 * dtScale;
-              p.vx += (-dy / dist) * swirl;
-              p.vy += (dx / dist) * swirl;
-              p.glow = Math.min(1, p.glow + 0.04 * dtScale);
+            if (dist < pointerRadius) {
+              const t = 1 - dist / pointerRadius;
+              const eased = t * t;
+              boost += eased * 0.42 * pointer.strength;
+              const push = eased * (pointer.down ? 7 : 3.5) * pointer.strength;
+              if (dist > 0.5) {
+                dxDot += (dx / dist) * push;
+                dyDot += (dy / dist) * push;
+              }
             }
           }
 
-          if (p.y < -12) {
-            p.y = height + 12;
-            p.x = Math.random() * width;
+          // Subtle wave displacement when tapping
+          if (!staticOnly && ripples.length > 0) {
+            for (const rip of ripples) {
+              const rdx = baseX - rip.x;
+              const rdy = baseY - rip.y;
+              const rdist = Math.hypot(rdx, rdy);
+              const waveDiff = Math.abs(rdist - rip.radius);
+              if (waveDiff < 44 && rdist > 0.5) {
+                const waveT = (1 - waveDiff / 44) * rip.alpha;
+                boost += waveT * 0.72;
+                dxDot += (rdx / rdist) * waveT * 8;
+                dyDot += (rdy / rdist) * waveT * 8;
+              }
+            }
           }
-          if (p.x < -12) p.x = width + 12;
-          if (p.x > width + 12) p.x = -12;
-        }
 
-        const twinkle = 0.65 + 0.35 * Math.sin(now * p.twinkleSpeed + p.twinklePhase);
-        const alpha = Math.min(0.95, p.alpha * twinkle + p.glow * 0.45);
-        const radius = p.size * (1 + p.glow * 0.9);
-        const [pr, pg, pb] = p.color;
+          const finalAlpha = Math.min(0.75, (0.095 + boost) * edgeFade);
+          const dotSize = 1.05 + Math.min(1.6, boost * 2.2);
 
-        if (p.glow > 0.1 || p.size > 2.2) {
-          const mg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius * 3.2);
-          mg.addColorStop(0, `rgba(${pr}, ${pg}, ${pb}, ${alpha * 0.55})`);
-          mg.addColorStop(1, `rgba(${pr}, ${pg}, ${pb}, 0)`);
-          ctx.fillStyle = mg;
+          if (boost > 0.08) {
+            ctx.fillStyle = `rgba(147, 197, 253, ${finalAlpha})`;
+          } else {
+            ctx.fillStyle = `rgba(184, 188, 224, ${finalAlpha})`;
+          }
           ctx.beginPath();
-          ctx.arc(p.x, p.y, radius * 3.2, 0, Math.PI * 2);
+          ctx.arc(baseX + dxDot, baseY + dyDot, dotSize, 0, Math.PI * 2);
           ctx.fill();
         }
-
-        ctx.fillStyle = `rgba(${pr}, ${pg}, ${pb}, ${alpha})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-        ctx.fill();
       }
 
-      // 5. Touch burst sparks
-      if (!staticOnly && sparks.length > 0) {
-        const nextSparks: Spark[] = [];
-        for (const s of sparks) {
-          s.life += dt;
-          if (s.life < s.maxLife) {
-            s.x += s.vx * dtScale;
-            s.y += s.vy * dtScale;
-            s.vx *= Math.pow(0.94, dtScale);
-            s.vy = s.vy * Math.pow(0.94, dtScale) - 0.025 * dtScale;
-
-            const progress = s.life / s.maxLife;
-            const alpha = (1 - progress) * (1 - progress) * 0.85;
-            const [sr, sg, sb] = s.color;
-            const sparkR = s.size * (1 - progress * 0.45);
-
-            const sgGrad = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, sparkR * 2.8);
-            sgGrad.addColorStop(0, `rgba(${sr}, ${sg}, ${sb}, ${alpha})`);
-            sgGrad.addColorStop(1, `rgba(${sr}, ${sg}, ${sb}, 0)`);
-            ctx.fillStyle = sgGrad;
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, sparkR * 2.8, 0, Math.PI * 2);
-            ctx.fill();
-
-            nextSparks.push(s);
-          }
+      // 5. Minimalist soft ripple rings on touch
+      if (!staticOnly && ripples.length > 0) {
+        for (const rip of ripples) {
+          ctx.strokeStyle = `rgba(147, 197, 253, ${rip.alpha * 0.5})`;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.arc(rip.x, rip.y, rip.radius, 0, Math.PI * 2);
+          ctx.stroke();
         }
-        sparks = nextSparks;
+      }
+
+      // 6. Soft spotlight under finger/cursor
+      if (!staticOnly && pointer.strength > 0.04) {
+        const spotR = width < 640 ? 180 : 240;
+        const spot = ctx.createRadialGradient(
+          pointer.x,
+          pointer.y,
+          0,
+          pointer.x,
+          pointer.y,
+          spotR
+        );
+        spot.addColorStop(0, `rgba(96, 165, 250, ${0.12 * pointer.strength})`);
+        spot.addColorStop(0.55, `rgba(99, 102, 241, ${0.045 * pointer.strength})`);
+        spot.addColorStop(1, 'rgba(8, 9, 26, 0)');
+        ctx.fillStyle = spot;
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, spotR, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       if (!staticOnly) {
@@ -487,45 +340,33 @@ export function AmbientBackground() {
       }
     };
 
+    const spawnRipple = (x: number, y: number, scale = 1) => {
+      ripples.push({
+        x,
+        y,
+        radius: 6,
+        maxRadius: Math.min(width, height) * (0.26 * scale + 0.06),
+        alpha: 0.55 * scale,
+      });
+      if (ripples.length > 6) ripples = ripples.slice(-6);
+    };
+
     const handlePointerDown = (e: PointerEvent) => {
+      pointer.targetX = e.clientX;
+      pointer.targetY = e.clientY;
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       pointer.active = true;
       pointer.down = true;
-      pointer.lastTrailAt = performance.now();
       if (!prefersReduced) {
-        spawnTouchBurst(e.clientX, e.clientY, 1);
+        spawnRipple(e.clientX, e.clientY, 1);
       }
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
+      pointer.targetX = e.clientX;
+      pointer.targetY = e.clientY;
       pointer.active = true;
-
-      if (!prefersReduced && (pointer.down || e.pointerType === 'mouse')) {
-        const now = performance.now();
-        if (now - pointer.lastTrailAt > (pointer.down ? 55 : 140)) {
-          pointer.lastTrailAt = now;
-          if (pointer.down) {
-            spawnTouchBurst(e.clientX, e.clientY, 0.42);
-          } else {
-            // Subtle floating ember trail on desktop hover
-            const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
-            sparks.push({
-              x: e.clientX + (Math.random() - 0.5) * 10,
-              y: e.clientY + (Math.random() - 0.5) * 10,
-              vx: (Math.random() - 0.5) * 0.5,
-              vy: -0.4 - Math.random() * 0.6,
-              size: 1.4 + Math.random() * 1.4,
-              life: 0,
-              maxLife: 480 + Math.random() * 320,
-              color,
-            });
-            if (sparks.length > 90) sparks = sparks.slice(-90);
-          }
-        }
-      }
     };
 
     const handlePointerUp = () => {
@@ -558,7 +399,7 @@ export function AmbientBackground() {
     }
 
     window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('scroll', updateScrollRatio, { passive: true });
+    window.addEventListener('scroll', updateScrollTarget, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerup', handlePointerUp, { passive: true });
@@ -569,7 +410,7 @@ export function AmbientBackground() {
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
-      window.removeEventListener('scroll', updateScrollRatio);
+      window.removeEventListener('scroll', updateScrollTarget);
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
