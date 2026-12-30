@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T05:23:09.476Z",
+  "updatedAt": "2026-12-30T05:24:25.414Z",
   "cultos": [
     {
       "id": "item_1798610380472",
@@ -34,6 +34,16 @@
     }
   ],
   "eventos": [
+    {
+      "id": "item_1798608265414",
+      "categoria": "videos",
+      "titulo": "Cena de fin de año",
+      "fecha": "25 de diciembre",
+      "descripcion": "e",
+      "mediaSrc": "",
+      "mediaName": "",
+      "mediaLink": "https://youtu.be/9L_5yVTPKlY?si=gvwD5aZokL1pSbla"
+    },
     {
       "id": "item_1798608126768",
       "categoria": "fotos",
