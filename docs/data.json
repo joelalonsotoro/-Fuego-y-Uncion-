@@ -1,5 +1,28 @@
 {
-  "updatedAt": "2026-12-30T05:49:26.899Z",
+  "updatedAt": "2026-12-30T05:55:41.051Z",
   "cultos": [],
-  "eventos": []
+  "eventos": [
+    {
+      "id": "item_1798610141050",
+      "categoria": "fotos",
+      "titulo": "Cena de fin de año",
+      "fecha": "25 de diciembre",
+      "descripcion": "Gracias",
+      "mediaSrc": "./media/crw_4401_1798610087488.jpg",
+      "mediaName": "crw_4401_1798610087488.jpg",
+      "mediaLink": "",
+      "mediaItems": [
+        {
+          "src": "./media/crw_4401_1798610087488.jpg",
+          "name": "crw_4401_1798610087488.jpg",
+          "type": "image"
+        },
+        {
+          "src": "./media/crw_4408_1798610124149.jpg",
+          "name": "crw_4408_1798610124149.jpg",
+          "type": "image"
+        }
+      ]
+    }
+  ]
 }
