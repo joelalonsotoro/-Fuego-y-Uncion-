@@ -30,6 +30,13 @@ export interface GitHubUploadResult {
   fileUrl?: string;
 }
 
+export interface GitHubDeleteResult {
+  ok: boolean;
+  deleted: boolean;
+  repoPath: string;
+  error?: string;
+}
+
 export const GITHUB_PATHS = {
   dataJson: 'docs/data.json',
   mediaDir: 'docs/media',
@@ -323,6 +330,116 @@ export async function uploadMediaToGitHub(
       error: 'Error de red al subir el archivo a GitHub.',
     };
   }
+}
+
+export function resolveRepoMediaPath(src?: string): string | null {
+  if (!src) return null;
+  const trimmed = src.trim();
+  if (!trimmed) return null;
+  const clean = trimmed.split('?')[0].split('#')[0];
+
+  let relativeName = '';
+  if (clean.startsWith(GITHUB_PATHS.relativeMediaPrefix)) {
+    relativeName = clean.slice(GITHUB_PATHS.relativeMediaPrefix.length);
+  } else if (clean.startsWith('media/')) {
+    relativeName = clean.slice('media/'.length);
+  } else if (clean.startsWith(`${GITHUB_PATHS.mediaDir}/`)) {
+    relativeName = clean.slice(`${GITHUB_PATHS.mediaDir}/`.length);
+  } else {
+    return null;
+  }
+
+  // Prevent path traversal or empty segments
+  if (!relativeName || relativeName.includes('..') || relativeName.startsWith('/')) {
+    return null;
+  }
+  return `${GITHUB_PATHS.mediaDir}/${relativeName}`;
+}
+
+export function collectRepoMediaPaths(item: {
+  mediaSrc?: string;
+  mediaItems?: { src: string }[];
+}): string[] {
+  const paths = new Set<string>();
+  const single = resolveRepoMediaPath(item.mediaSrc);
+  if (single) paths.add(single);
+  if (Array.isArray(item.mediaItems)) {
+    for (const entry of item.mediaItems) {
+      const resolved = resolveRepoMediaPath(entry?.src);
+      if (resolved) paths.add(resolved);
+    }
+  }
+  return Array.from(paths);
+}
+
+export function collectReferencedMediaPaths(store: AppStoreData): Set<string> {
+  const refs = new Set<string>();
+  for (const c of store.cultos) {
+    for (const p of collectRepoMediaPaths(c)) refs.add(p);
+  }
+  for (const e of store.eventos) {
+    for (const p of collectRepoMediaPaths(e)) refs.add(p);
+  }
+  return refs;
+}
+
+export async function deleteMediaFromGitHub(
+  config: GitHubConfig,
+  repoPath: string,
+  customLabel?: string
+): Promise<GitHubDeleteResult> {
+  const fileName = repoPath.split('/').pop() || repoPath;
+  const url = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/${encodeRepoPath(repoPath)}`;
+
+  const attemptDelete = async (retryOnConflict: boolean): Promise<GitHubDeleteResult> => {
+    try {
+      const shaInfo = await fetchFileSha(config, repoPath);
+      if (shaInfo.error) {
+        return { ok: false, deleted: false, repoPath, error: shaInfo.error };
+      }
+      if (!shaInfo.exists || !shaInfo.sha) {
+        // Already removed from GitHub
+        return { ok: true, deleted: false, repoPath };
+      }
+
+      const res = await fetch(url, {
+        method: 'DELETE',
+        headers: buildHeaders(config.token),
+        body: JSON.stringify({
+          message: customLabel
+            ? `Eliminar archivo de "${customLabel}" (${fileName})`
+            : `Eliminar archivo multimedia (${fileName})`,
+          sha: shaInfo.sha,
+          branch: config.branch,
+        }),
+      });
+
+      if (res.status === 404) {
+        return { ok: true, deleted: false, repoPath };
+      }
+      if (res.status === 409 && retryOnConflict) {
+        return attemptDelete(false);
+      }
+      if (!res.ok) {
+        return {
+          ok: false,
+          deleted: false,
+          repoPath,
+          error: formatGitHubError(res.status, `No se pudo eliminar ${fileName} de GitHub.`),
+        };
+      }
+      return { ok: true, deleted: true, repoPath };
+    } catch {
+      return {
+        ok: false,
+        deleted: false,
+        repoPath,
+        error: `Error de red al eliminar ${fileName} de GitHub.`,
+      };
+    }
+  };
+
+  return attemptDelete(true);
 }
 
 export async function commitDataJsonToGitHub(

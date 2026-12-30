@@ -20,6 +20,7 @@ export interface CultoItem {
   mediaSrc?: string;
   mediaName?: string;
   mediaLink?: string;
+  mediaLinks?: string[];
 }
 
 export interface MediaEntry {
@@ -37,6 +38,7 @@ export interface EventoItem {
   mediaSrc?: string;
   mediaName?: string;
   mediaLink?: string;
+  mediaLinks?: string[];
   mediaItems?: MediaEntry[];
 }
 

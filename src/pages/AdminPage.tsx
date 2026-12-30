@@ -15,6 +15,7 @@ import { GitHubSyncCard } from '../components/GitHubSyncCard';
 import {
   DEFAULT_STORE,
   downloadDatabaseJson,
+  getItemLinks,
   getSafeExternalUrl,
   parseDatabaseJson,
 } from '../data/store';
@@ -22,7 +23,10 @@ import {
   MAX_GITHUB_FILE_BYTES,
   MAX_LOCAL_FILE_BYTES,
   clearGitHubConfig,
+  collectReferencedMediaPaths,
+  collectRepoMediaPaths,
   commitDataJsonToGitHub,
+  deleteMediaFromGitHub,
   isVideoMediaSrc,
   loadGitHubConfig,
   uploadMediaToGitHub,
@@ -170,7 +174,8 @@ export function AdminPage({
   const [parteRol, setParteRol] = useState('');
 
   const [sourceMode, setSourceMode] = useState<'archivo' | 'link'>('archivo');
-  const [mediaLink, setMediaLink] = useState('');
+  const [mediaLinkInput, setMediaLinkInput] = useState('');
+  const [mediaLinks, setMediaLinks] = useState<string[]>([]);
   const [queuedFiles, setQueuedFiles] = useState<QueuedFile[]>([]);
   const [existingMediaItems, setExistingMediaItems] = useState<MediaEntry[]>([]);
   const [existingMediaSrc, setExistingMediaSrc] = useState<string>('');
@@ -184,6 +189,7 @@ export function AdminPage({
   const [syncingRemote, setSyncingRemote] = useState(false);
   const [syncingGitHub, setSyncingGitHub] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [lastCommitUrl, setLastCommitUrl] = useState<string | null>(null);
   const [githubConfig, setGithubConfig] = useState<GitHubConfig | null>(() => loadGitHubConfig());
 
@@ -221,7 +227,8 @@ export function AdminPage({
     setPartes([]);
     setParteNombre('');
     setParteRol('');
-    setMediaLink('');
+    setMediaLinkInput('');
+    setMediaLinks([]);
     revokeAllQueuedUrls();
     setQueuedFiles([]);
     setExistingMediaItems([]);
@@ -259,14 +266,45 @@ export function AdminPage({
     setPartes((prev) => prev.filter((_, idx) => idx !== index));
   };
 
+  const handleAddLink = () => {
+    const raw = mediaLinkInput.trim();
+    if (!raw) {
+      setStatusMessage('Escribe o pega un enlace para añadir.');
+      setStatusKind('error');
+      return;
+    }
+    const safe = getSafeExternalUrl(raw);
+    if (!safe) {
+      setStatusMessage('Ingresa un enlace válido (https:// o http://).');
+      setStatusKind('error');
+      return;
+    }
+    if (mediaLinks.includes(safe)) {
+      setMediaLinkInput('');
+      setStatusMessage('Ese enlace ya está en la lista.');
+      setStatusKind('idle');
+      return;
+    }
+    setMediaLinks((prev) => [...prev, safe]);
+    setMediaLinkInput('');
+    setStatusMessage('Enlace añadido');
+    setStatusKind('idle');
+  };
+
+  const handleRemoveLink = (index: number) => {
+    setMediaLinks((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
   const handleStartEditCulto = (item: CultoItem) => {
+    const itemLinks = getItemLinks(item);
     setEditingId(item.id);
     setTitulo(item.nombre);
     setFecha(item.fecha);
     setHora(item.hora);
     setPartes(item.partes.map((p) => ({ ...p })));
-    setMediaLink(item.mediaLink || '');
-    setSourceMode(item.mediaLink ? 'link' : 'archivo');
+    setMediaLinkInput('');
+    setMediaLinks(itemLinks);
+    setSourceMode(itemLinks.length > 0 ? 'link' : 'archivo');
     setExistingMediaSrc(item.mediaSrc || '');
     setExistingMediaName(item.mediaName || '');
     setExistingMediaItems([]);
@@ -278,12 +316,14 @@ export function AdminPage({
   };
 
   const handleStartEditEvento = (item: EventoItem) => {
+    const itemLinks = getItemLinks(item);
     setEditingId(item.id);
     setTitulo(item.titulo);
     setFecha(item.fecha);
     setDetalle(item.descripcion);
-    setMediaLink(item.mediaLink || '');
-    setSourceMode(item.mediaLink ? 'link' : 'archivo');
+    setMediaLinkInput('');
+    setMediaLinks(itemLinks);
+    setSourceMode(itemLinks.length > 0 ? 'link' : 'archivo');
     setExistingMediaSrc(item.mediaSrc || '');
     setExistingMediaName(item.mediaName || '');
     if (Array.isArray(item.mediaItems) && item.mediaItems.length > 0) {
@@ -410,12 +450,20 @@ export function AdminPage({
     const cleanTitulo = titulo.trim();
     const cleanFecha = fecha.trim();
     const cleanHora = hora.trim();
-    const cleanLink = sourceMode === 'link' ? mediaLink.trim() : '';
-
-    if (cleanLink && !getSafeExternalUrl(cleanLink)) {
-      setStatusMessage('Ingresa un enlace válido (https:// o http://).');
-      setStatusKind('error');
-      return;
+    const nextLinks: string[] = sourceMode === 'link' ? [...mediaLinks] : [];
+    if (sourceMode === 'link') {
+      const pendingLink = mediaLinkInput.trim();
+      if (pendingLink) {
+        const safePending = getSafeExternalUrl(pendingLink);
+        if (!safePending) {
+          setStatusMessage('Ingresa un enlace válido (https:// o http://).');
+          setStatusKind('error');
+          return;
+        }
+        if (!nextLinks.includes(safePending)) {
+          nextLinks.push(safePending);
+        }
+      }
     }
 
     if (!cleanTitulo || !cleanFecha) {
@@ -464,7 +512,8 @@ export function AdminPage({
         partes: nextPartes,
         mediaSrc: nextMediaSrc,
         mediaName: nextMediaName,
-        mediaLink: cleanLink,
+        mediaLink: nextLinks[0] || '',
+        ...(nextLinks.length > 0 ? { mediaLinks: nextLinks } : {}),
       };
 
       const res = editingId ? onUpdateCulto(item) : onAddCulto(item);
@@ -594,7 +643,8 @@ export function AdminPage({
       descripcion: cleanDetalle,
       mediaSrc: sourceMode === 'link' ? '' : firstMedia?.src || '',
       mediaName: sourceMode === 'link' ? '' : firstMedia?.name || '',
-      mediaLink: cleanLink,
+      mediaLink: nextLinks[0] || '',
+      ...(nextLinks.length > 0 ? { mediaLinks: nextLinks } : {}),
       ...(sourceMode === 'archivo' && combinedMedia.length > 0
         ? { mediaItems: combinedMedia }
         : {}),
@@ -623,16 +673,22 @@ export function AdminPage({
   };
 
   const handleConfirmDelete = async (id: string) => {
+    if (deletingId) return;
+    const targetCulto = isCultos ? cultos.find((c) => c.id === id) : undefined;
+    const targetEvento = !isCultos ? eventos.find((ev) => ev.id === id) : undefined;
+    const targetLabel = targetCulto?.nombre || targetEvento?.titulo || id;
+    const targetMediaPaths = targetCulto
+      ? collectRepoMediaPaths(targetCulto)
+      : targetEvento
+      ? collectRepoMediaPaths(targetEvento)
+      : [];
+
     const res = isCultos ? onDeleteCulto(id) : onDeleteEvento(id);
     if (!res.ok) {
       setStatusMessage(res.error || 'No se pudo eliminar.');
       setStatusKind('error');
       return;
     }
-
-    const targetLabel = isCultos
-      ? cultos.find((c) => c.id === id)?.nombre || id
-      : eventos.find((ev) => ev.id === id)?.titulo || id;
 
     const nextStore: AppStoreData = isCultos
       ? { ...store, cultos: store.cultos.filter((c) => c.id !== id) }
@@ -641,11 +697,48 @@ export function AdminPage({
     if (editingId === id) {
       resetForm();
     }
+    setDeletingId(id);
     setConfirmDeleteId(null);
+
+    let extraNote: string | undefined;
+    if (githubConfig && githubConfig.autoSync && targetMediaPaths.length > 0) {
+      const stillReferenced = collectReferencedMediaPaths(nextStore);
+      const pathsToDelete = targetMediaPaths.filter((p) => !stillReferenced.has(p));
+
+      let deletedCount = 0;
+      const failedNames: string[] = [];
+
+      for (let i = 0; i < pathsToDelete.length; i += 1) {
+        const repoPath = pathsToDelete[i];
+        setStatusMessage(
+          pathsToDelete.length > 1
+            ? `Eliminando archivo ${i + 1} de ${pathsToDelete.length} en GitHub...`
+            : 'Eliminando archivo de GitHub...'
+        );
+        setStatusKind('idle');
+        const delRes = await deleteMediaFromGitHub(githubConfig, repoPath, targetLabel);
+        if (delRes.ok) {
+          if (delRes.deleted) deletedCount += 1;
+        } else {
+          failedNames.push(repoPath.split('/').pop() || repoPath);
+        }
+      }
+
+      if (failedNames.length > 0) {
+        extraNote = `No se pudieron borrar de GitHub: ${failedNames.join(', ')}.`;
+      } else if (deletedCount > 0) {
+        extraNote =
+          deletedCount === 1
+            ? 'También se eliminó 1 archivo de docs/media/.'
+            : `También se eliminaron ${deletedCount} archivos de docs/media/.`;
+      }
+    }
+
     setStatusMessage('Eliminado y sincronizado');
     setStatusKind('ok');
 
-    await syncSnapshotIfConnected(nextStore, `Eliminar: ${targetLabel}`);
+    await syncSnapshotIfConnected(nextStore, `Eliminar: ${targetLabel}`, extraNote);
+    setDeletingId(null);
   };
 
   const handleDownloadJson = () => {
@@ -1174,18 +1267,61 @@ export function AdminPage({
                   </span>
                 </div>
               ) : (
-                <div>
-                  <label htmlFor="campo-link" className="sr-only">
-                    Link de la página
-                  </label>
-                  <input
-                    id="campo-link"
-                    type="url"
-                    value={mediaLink}
-                    onChange={(e) => setMediaLink(e.target.value)}
-                    placeholder="https://ejemplo.com/recurso"
-                    className="w-full rounded-xl border border-[#2D3366]/80 bg-[#141836]/90 px-3.5 py-2.5 text-[15px] text-[#F2F4FF] placeholder:text-[#7E84B3] focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
-                  />
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <label htmlFor="campo-link" className="sr-only">
+                      Enlace externo
+                    </label>
+                    <input
+                      id="campo-link"
+                      type="url"
+                      value={mediaLinkInput}
+                      onChange={(e) => setMediaLinkInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddLink();
+                        }
+                      }}
+                      placeholder="https://ejemplo.com/recurso"
+                      className="min-w-0 flex-1 rounded-xl border border-[#2D3366]/80 bg-[#141836]/90 px-3.5 py-2.5 text-[15px] text-[#F2F4FF] placeholder:text-[#7E84B3] focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddLink}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#1C2147] px-4 text-xs font-semibold text-[#F2F4FF] whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-[#262C5C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      <span>Añadir enlace</span>
+                    </button>
+                  </div>
+
+                  {mediaLinks.length > 0 && (
+                    <ul className="divide-y divide-[#2D3366]/50 rounded-xl border border-[#2D3366]/60 bg-[#141836]/60 px-3">
+                      {mediaLinks.map((url, idx) => (
+                        <li
+                          key={`${url}-${idx}`}
+                          className="flex items-center justify-between gap-3 py-2"
+                        >
+                          <span className="truncate text-xs font-medium text-[#93C5FD]">
+                            {url}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveLink(idx)}
+                            aria-label={`Quitar enlace ${idx + 1}`}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#B8BCE0] transition-colors hover:bg-[#262C5C] hover:text-[#F2F4FF]"
+                          >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <span className="text-[11px] text-[#7E84B3]">
+                    Puedes añadir uno o varios enlaces (YouTube, páginas, álbumes, etc.).
+                  </span>
                 </div>
               )}
             </div>
@@ -1309,21 +1445,38 @@ export function AdminPage({
                           <p className="text-[14px] leading-relaxed text-[#B8BCE0] text-pretty">
                             {culto.partes.map((pt) => `${pt.nombre} (${pt.rol})`).join(', ')}
                           </p>
-                          {culto.mediaLink && (
-                            <span className="truncate text-xs font-medium text-[#93C5FD]">
-                              Enlace: {culto.mediaLink}
-                            </span>
-                          )}
-                          {!culto.mediaLink && culto.mediaSrc?.startsWith('./media/') && (
-                            <span className="truncate font-mono text-xs text-[#93C5FD]">
-                              {culto.mediaSrc}
-                            </span>
-                          )}
-                          {!culto.mediaLink && !culto.mediaSrc?.startsWith('./media/') && culto.mediaName && (
-                            <span className="truncate text-xs font-medium text-[#93C5FD]">
-                              Archivo: {culto.mediaName}
-                            </span>
-                          )}
+                          {(() => {
+                            const cLinks = getItemLinks(culto);
+                            if (cLinks.length > 1) {
+                              return (
+                                <span className="truncate text-xs font-medium text-[#93C5FD] tabular-nums">
+                                  {cLinks.length} enlaces adjuntos
+                                </span>
+                              );
+                            }
+                            if (cLinks.length === 1) {
+                              return (
+                                <span className="truncate text-xs font-medium text-[#93C5FD]">
+                                  Enlace: {cLinks[0]}
+                                </span>
+                              );
+                            }
+                            if (culto.mediaSrc?.startsWith('./media/')) {
+                              return (
+                                <span className="truncate font-mono text-xs text-[#93C5FD]">
+                                  {culto.mediaSrc}
+                                </span>
+                              );
+                            }
+                            if (culto.mediaName) {
+                              return (
+                                <span className="truncate text-xs font-medium text-[#93C5FD]">
+                                  Archivo: {culto.mediaName}
+                                </span>
+                              );
+                            }
+                            return null;
+                          })()}
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2">
@@ -1341,15 +1494,17 @@ export function AdminPage({
                             <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => handleConfirmDelete(culto.id)}
-                                className="inline-flex min-h-[38px] items-center rounded-full bg-[#FB7185] px-3.5 text-xs font-semibold text-[#1A050A] transition-opacity hover:opacity-90"
+                                disabled={Boolean(deletingId)}
+                                onClick={() => void handleConfirmDelete(culto.id)}
+                                className="inline-flex min-h-[38px] items-center rounded-full bg-[#FB7185] px-3.5 text-xs font-semibold text-[#1A050A] transition-opacity hover:opacity-90 disabled:opacity-60"
                               >
-                                Confirmar
+                                {deletingId === culto.id ? 'Eliminando...' : 'Confirmar'}
                               </button>
                               <button
                                 type="button"
+                                disabled={Boolean(deletingId)}
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="inline-flex min-h-[38px] items-center rounded-full bg-[#141836] px-3 text-xs font-semibold text-[#B8BCE0] hover:text-[#F2F4FF]"
+                                className="inline-flex min-h-[38px] items-center rounded-full bg-[#141836] px-3 text-xs font-semibold text-[#B8BCE0] hover:text-[#F2F4FF] disabled:opacity-60"
                               >
                                 No
                               </button>
@@ -1357,9 +1512,10 @@ export function AdminPage({
                           ) : (
                             <button
                               type="button"
+                              disabled={Boolean(deletingId)}
                               onClick={() => setConfirmDeleteId(culto.id)}
                               aria-label={`Eliminar ${culto.nombre}`}
-                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#1C2147] px-3.5 text-xs font-semibold text-[#F2F4FF] transition-colors hover:bg-[#262C5C]"
+                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#1C2147] px-3.5 text-xs font-semibold text-[#F2F4FF] transition-colors hover:bg-[#262C5C] disabled:opacity-60"
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Eliminar</span>
@@ -1386,31 +1542,45 @@ export function AdminPage({
                           <p className="text-[14px] leading-relaxed text-[#B8BCE0] text-pretty">
                             {ev.descripcion}
                           </p>
-                          {ev.mediaLink && (
-                            <span className="truncate text-xs font-medium text-[#93C5FD]">
-                              Enlace: {ev.mediaLink}
-                            </span>
-                          )}
-                          {!ev.mediaLink && ev.mediaItems && ev.mediaItems.length > 1 && (
-                            <span className="truncate font-mono text-xs text-[#93C5FD] tabular-nums">
-                              {ev.mediaItems.length} archivos en esta publicación
-                            </span>
-                          )}
-                          {!ev.mediaLink &&
-                            (!ev.mediaItems || ev.mediaItems.length <= 1) &&
-                            ev.mediaSrc?.startsWith('./media/') && (
-                              <span className="truncate font-mono text-xs text-[#93C5FD]">
-                                {ev.mediaSrc}
-                              </span>
-                            )}
-                          {!ev.mediaLink &&
-                            (!ev.mediaItems || ev.mediaItems.length <= 1) &&
-                            !ev.mediaSrc?.startsWith('./media/') &&
-                            ev.mediaName && (
-                              <span className="truncate text-xs font-medium text-[#93C5FD]">
-                                Archivo: {ev.mediaName}
-                              </span>
-                            )}
+                          {(() => {
+                            const evLinks = getItemLinks(ev);
+                            if (evLinks.length > 1) {
+                              return (
+                                <span className="truncate text-xs font-medium text-[#93C5FD] tabular-nums">
+                                  {evLinks.length} enlaces en esta publicación
+                                </span>
+                              );
+                            }
+                            if (evLinks.length === 1) {
+                              return (
+                                <span className="truncate text-xs font-medium text-[#93C5FD]">
+                                  Enlace: {evLinks[0]}
+                                </span>
+                              );
+                            }
+                            if (ev.mediaItems && ev.mediaItems.length > 1) {
+                              return (
+                                <span className="truncate font-mono text-xs text-[#93C5FD] tabular-nums">
+                                  {ev.mediaItems.length} archivos en esta publicación
+                                </span>
+                              );
+                            }
+                            if (ev.mediaSrc?.startsWith('./media/')) {
+                              return (
+                                <span className="truncate font-mono text-xs text-[#93C5FD]">
+                                  {ev.mediaSrc}
+                                </span>
+                              );
+                            }
+                            if (ev.mediaName) {
+                              return (
+                                <span className="truncate text-xs font-medium text-[#93C5FD]">
+                                  Archivo: {ev.mediaName}
+                                </span>
+                              );
+                            }
+                            return null;
+                          })()}
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2">
@@ -1428,15 +1598,17 @@ export function AdminPage({
                             <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => handleConfirmDelete(ev.id)}
-                                className="inline-flex min-h-[38px] items-center rounded-full bg-[#FB7185] px-3.5 text-xs font-semibold text-[#1A050A] transition-opacity hover:opacity-90"
+                                disabled={Boolean(deletingId)}
+                                onClick={() => void handleConfirmDelete(ev.id)}
+                                className="inline-flex min-h-[38px] items-center rounded-full bg-[#FB7185] px-3.5 text-xs font-semibold text-[#1A050A] transition-opacity hover:opacity-90 disabled:opacity-60"
                               >
-                                Confirmar
+                                {deletingId === ev.id ? 'Eliminando...' : 'Confirmar'}
                               </button>
                               <button
                                 type="button"
+                                disabled={Boolean(deletingId)}
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="inline-flex min-h-[38px] items-center rounded-full bg-[#141836] px-3 text-xs font-semibold text-[#B8BCE0] hover:text-[#F2F4FF]"
+                                className="inline-flex min-h-[38px] items-center rounded-full bg-[#141836] px-3 text-xs font-semibold text-[#B8BCE0] hover:text-[#F2F4FF] disabled:opacity-60"
                               >
                                 No
                               </button>
@@ -1444,9 +1616,10 @@ export function AdminPage({
                           ) : (
                             <button
                               type="button"
+                              disabled={Boolean(deletingId)}
                               onClick={() => setConfirmDeleteId(ev.id)}
                               aria-label={`Eliminar ${ev.titulo}`}
-                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#1C2147] px-3.5 text-xs font-semibold text-[#F2F4FF] transition-colors hover:bg-[#262C5C]"
+                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#1C2147] px-3.5 text-xs font-semibold text-[#F2F4FF] transition-colors hover:bg-[#262C5C] disabled:opacity-60"
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Eliminar</span>

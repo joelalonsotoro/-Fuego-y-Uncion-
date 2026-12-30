@@ -188,12 +188,18 @@ function isValidStoreShape(value: unknown): value is AppStoreData {
 export function buildPortableDatabaseJson(store: AppStoreData): AppStoreData {
   return {
     updatedAt: new Date().toISOString(),
-    cultos: store.cultos.map((c) => ({
-      ...c,
-      partes: Array.isArray(c.partes) ? c.partes.map((p) => ({ ...p })) : [],
-    })),
+    cultos: store.cultos.map((c) => {
+      const links = getItemLinks(c);
+      return {
+        ...c,
+        partes: Array.isArray(c.partes) ? c.partes.map((p) => ({ ...p })) : [],
+        mediaLink: links[0] || '',
+        ...(links.length > 0 ? { mediaLinks: links } : {}),
+      };
+    }),
     eventos: store.eventos.map((e) => {
       const isBundledDefault = Boolean(e.mediaSrc && BUNDLED_ASSET_VALUES.has(e.mediaSrc));
+      const links = getItemLinks(e);
       const cleanMediaItems = Array.isArray(e.mediaItems)
         ? e.mediaItems
             .filter((item) => item && typeof item.src === 'string' && !BUNDLED_ASSET_VALUES.has(item.src))
@@ -207,6 +213,8 @@ export function buildPortableDatabaseJson(store: AppStoreData): AppStoreData {
         ...e,
         // Keep data URLs, ./media/ paths, and custom external URLs; clear Vite-hashed default paths
         mediaSrc: isBundledDefault ? '' : e.mediaSrc || '',
+        mediaLink: links[0] || '',
+        ...(links.length > 0 ? { mediaLinks: links } : {}),
         ...(cleanMediaItems && cleanMediaItems.length > 0 ? { mediaItems: cleanMediaItems } : {}),
       };
     }),
@@ -302,6 +310,26 @@ export function getSafeExternalUrl(raw?: string): string | null {
   } catch {
     return null;
   }
+}
+
+export function getItemLinks(item: { mediaLink?: string; mediaLinks?: string[] }): string[] {
+  const rawList =
+    Array.isArray(item.mediaLinks) && item.mediaLinks.length > 0
+      ? item.mediaLinks
+      : item.mediaLink
+      ? [item.mediaLink]
+      : [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of rawList) {
+    if (typeof raw !== 'string') continue;
+    const safe = getSafeExternalUrl(raw);
+    if (safe && !seen.has(safe)) {
+      seen.add(safe);
+      result.push(safe);
+    }
+  }
+  return result;
 }
 
 function parseTimestamp(iso?: string): number {

@@ -12,7 +12,7 @@ import {
 import {
   CATEGORY_LABELS,
   getEventoMediaList,
-  getSafeExternalUrl,
+  getItemLinks,
 } from '../data/store';
 import { isVideoMediaSrc } from '../services/githubSync';
 import type { EventoItem } from '../types';
@@ -54,17 +54,29 @@ export function EventModal({ evento, initialMediaIndex = 0, onClose }: EventModa
   }, [evento?.id, initialMediaIndex]);
 
   const mediaList = evento ? getEventoMediaList(evento) : [];
-  const totalMedia = mediaList.length;
+  const links = evento ? getItemLinks(evento) : [];
+  const hasUploadedMedia = Boolean(
+    evento &&
+      (evento.mediaSrc || (Array.isArray(evento.mediaItems) && evento.mediaItems.length > 0))
+  );
+  const youtubeEmbeds =
+    evento && evento.categoria === 'videos' && !hasUploadedMedia
+      ? links
+          .map((url) => ({ url, embed: getYouTubeEmbedUrl(url) }))
+          .filter((entry): entry is { url: string; embed: string } => Boolean(entry.embed))
+      : [];
+  const showYoutubeCarousel = youtubeEmbeds.length > 0;
+  const totalSlides = showYoutubeCarousel ? youtubeEmbeds.length : mediaList.length;
 
   useEffect(() => {
     if (!evento) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
-      } else if (e.key === 'ArrowRight' && totalMedia > 1) {
-        setActiveIndex((prev) => (prev + 1) % totalMedia);
-      } else if (e.key === 'ArrowLeft' && totalMedia > 1) {
-        setActiveIndex((prev) => (prev - 1 + totalMedia) % totalMedia);
+      } else if (e.key === 'ArrowRight' && totalSlides > 1) {
+        setActiveIndex((prev) => (prev + 1) % totalSlides);
+      } else if (e.key === 'ArrowLeft' && totalSlides > 1) {
+        setActiveIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
       }
     };
     window.addEventListener('keydown', handleKey);
@@ -74,26 +86,20 @@ export function EventModal({ evento, initialMediaIndex = 0, onClose }: EventModa
       window.removeEventListener('keydown', handleKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [evento, onClose, totalMedia]);
+  }, [evento, onClose, totalSlides]);
 
   if (!evento) return null;
 
-  const safeIndex = Math.min(Math.max(0, activeIndex), Math.max(0, totalMedia - 1));
-  const activeMedia = mediaList[safeIndex];
-  const safeLink = getSafeExternalUrl(evento.mediaLink);
-  const youtubeEmbed =
-    safeLink && evento.categoria === 'videos' ? getYouTubeEmbedUrl(safeLink) : null;
-  const hasUploadedMedia = Boolean(
-    evento.mediaSrc || (Array.isArray(evento.mediaItems) && evento.mediaItems.length > 0)
-  );
-  const showYoutube = Boolean(youtubeEmbed && !hasUploadedMedia);
+  const safeIndex = Math.min(Math.max(0, activeIndex), Math.max(0, totalSlides - 1));
+  const activeMedia = mediaList[Math.min(safeIndex, Math.max(0, mediaList.length - 1))];
+  const activeYoutube = showYoutubeCarousel ? youtubeEmbeds[safeIndex] : null;
   const isNativeVideo = activeMedia?.type === 'video' || isVideoMediaSrc(activeMedia?.src);
 
   const CategoryIcon =
     evento.categoria === 'videos' ? Video : evento.categoria === 'cumpleanos' ? Cake : ImageIcon;
 
-  const goPrev = () => setActiveIndex((prev) => (prev - 1 + totalMedia) % totalMedia);
-  const goNext = () => setActiveIndex((prev) => (prev + 1) % totalMedia);
+  const goPrev = () => setActiveIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
+  const goNext = () => setActiveIndex((prev) => (prev + 1) % totalSlides);
 
   return (
     <div
@@ -117,10 +123,11 @@ export function EventModal({ evento, initialMediaIndex = 0, onClose }: EventModa
         </button>
 
         <div className="relative aspect-video w-full bg-[#060714]">
-          {showYoutube && youtubeEmbed ? (
+          {activeYoutube ? (
             <iframe
-              src={youtubeEmbed}
-              title={evento.titulo}
+              key={activeYoutube.embed}
+              src={activeYoutube.embed}
+              title={`${evento.titulo} (${safeIndex + 1})`}
               className="h-full w-full"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
@@ -139,16 +146,16 @@ export function EventModal({ evento, initialMediaIndex = 0, onClose }: EventModa
               src={activeMedia.src}
               alt={activeMedia.name || `${evento.titulo} (${safeIndex + 1})`}
               categoria={evento.categoria}
-              className={`h-full w-full ${totalMedia > 1 ? 'object-contain' : 'object-cover'}`}
+              className={`h-full w-full ${mediaList.length > 1 ? 'object-contain' : 'object-cover'}`}
             />
           )}
 
-          {totalMedia > 1 && !showYoutube && (
+          {totalSlides > 1 && (
             <>
               <button
                 type="button"
                 onClick={goPrev}
-                aria-label="Archivo anterior"
+                aria-label={showYoutubeCarousel ? 'Video anterior' : 'Archivo anterior'}
                 className="absolute top-1/2 left-3 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#08091A]/80 text-[#F2F4FF] backdrop-blur-md transition-colors hover:bg-[#1C2147] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
               >
                 <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -156,7 +163,7 @@ export function EventModal({ evento, initialMediaIndex = 0, onClose }: EventModa
               <button
                 type="button"
                 onClick={goNext}
-                aria-label="Siguiente archivo"
+                aria-label={showYoutubeCarousel ? 'Siguiente video' : 'Siguiente archivo'}
                 className="absolute top-1/2 right-3 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#08091A]/80 text-[#F2F4FF] backdrop-blur-md transition-colors hover:bg-[#1C2147] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
               >
                 <ChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -165,7 +172,31 @@ export function EventModal({ evento, initialMediaIndex = 0, onClose }: EventModa
           )}
         </div>
 
-        {totalMedia > 1 && !showYoutube && (
+        {showYoutubeCarousel && totalSlides > 1 && (
+          <div className="flex gap-2 overflow-x-auto border-b border-[#2D3366]/50 bg-[#0B0D22]/80 px-4 py-3">
+            {youtubeEmbeds.map((entry, idx) => {
+              const isSelected = idx === safeIndex;
+              return (
+                <button
+                  key={`${evento.id}-yt-${idx}`}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  aria-current={isSelected ? 'true' : undefined}
+                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6] ${
+                    isSelected
+                      ? 'bg-[#3B82F6] text-[#F2F4FF]'
+                      : 'bg-[#141836] text-[#B8BCE0] hover:bg-[#1C2147] hover:text-[#F2F4FF]'
+                  }`}
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  <span>Video {idx + 1}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {!showYoutubeCarousel && mediaList.length > 1 && (
           <div className="flex gap-2 overflow-x-auto border-b border-[#2D3366]/50 bg-[#0B0D22]/80 px-4 py-3">
             {mediaList.map((item, idx) => {
               const isSelected = idx === safeIndex;
@@ -175,7 +206,7 @@ export function EventModal({ evento, initialMediaIndex = 0, onClose }: EventModa
                   key={`${evento.id}-thumb-${idx}`}
                   type="button"
                   onClick={() => setActiveIndex(idx)}
-                  aria-label={`Ver archivo ${idx + 1} de ${totalMedia}`}
+                  aria-label={`Ver archivo ${idx + 1} de ${mediaList.length}`}
                   aria-current={isSelected ? 'true' : undefined}
                   className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#141836] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6] ${
                     isSelected
@@ -223,9 +254,9 @@ export function EventModal({ evento, initialMediaIndex = 0, onClose }: EventModa
               <span aria-hidden="true">·</span>
               <span className="tabular-nums">{evento.fecha}</span>
             </div>
-            {totalMedia > 1 && !showYoutube && (
+            {totalSlides > 1 && (
               <span className="font-mono text-xs text-[#B8BCE0] tabular-nums">
-                {safeIndex + 1} / {totalMedia}
+                {safeIndex + 1} / {totalSlides}
               </span>
             )}
           </div>
@@ -241,23 +272,32 @@ export function EventModal({ evento, initialMediaIndex = 0, onClose }: EventModa
             {evento.descripcion}
           </p>
 
-          {(safeLink || activeMedia?.name) && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2D3366]/60 pt-4">
-              {activeMedia?.name && !safeLink && (
+          {(links.length > 0 || (activeMedia?.name && !showYoutubeCarousel)) && (
+            <div className="flex flex-col gap-2.5 border-t border-[#2D3366]/60 pt-4">
+              {activeMedia?.name && links.length === 0 && (
                 <span className="truncate text-xs text-[#B8BCE0]">
                   Archivo adjunto: {activeMedia.name}
                 </span>
               )}
-              {safeLink && (
-                <a
-                  href={safeLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#F2F4FF] px-5 py-2.5 text-xs font-semibold text-[#08091A] whitespace-nowrap shrink-0 transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
-                >
-                  <span>Abrir enlace externo</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
+              {links.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  {links.map((url, idx) => (
+                    <a
+                      key={`${evento.id}-modal-link-${idx}`}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex min-w-0 items-center justify-between gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6] ${
+                        idx === 0
+                          ? 'bg-[#F2F4FF] text-[#08091A] hover:opacity-90'
+                          : 'bg-[#1C2147] text-[#F2F4FF] hover:bg-[#262C5C]'
+                      }`}
+                    >
+                      <span className="truncate">{url}</span>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
               )}
             </div>
           )}

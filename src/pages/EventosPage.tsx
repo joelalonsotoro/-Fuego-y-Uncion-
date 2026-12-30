@@ -3,7 +3,7 @@ import { Cake, ExternalLink, Image as ImageIcon, Play, Video } from 'lucide-reac
 import {
   CATEGORY_LABELS,
   getEventoMediaList,
-  getSafeExternalUrl,
+  getItemLinks,
 } from '../data/store';
 import { isVideoMediaSrc } from '../services/githubSync';
 import type { EventoCategoria, EventoFilter, EventoItem } from '../types';
@@ -108,7 +108,7 @@ export function EventosPage({ eventos, onSelectEvento }: EventosPageProps) {
             const hasVideoInList = mediaList.some(
               (m) => m.type === 'video' || isVideoMediaSrc(m.src)
             );
-            const safeLink = getSafeExternalUrl(ev.mediaLink);
+            const links = getItemLinks(ev);
 
             return (
               <article
@@ -236,16 +236,21 @@ export function EventosPage({ eventos, onSelectEvento }: EventosPageProps) {
                     {ev.descripcion}
                   </p>
 
-                  {safeLink && (
-                    <a
-                      href={safeLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-[#93C5FD] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{safeLink}</span>
-                    </a>
+                  {links.length > 0 && (
+                    <div className="mt-1 flex flex-col gap-1.5">
+                      {links.map((url, idx) => (
+                        <a
+                          key={`${ev.id}-link-${idx}`}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[#93C5FD] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">{url}</span>
+                        </a>
+                      ))}
+                    </div>
                   )}
                 </div>
               </article>
