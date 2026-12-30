@@ -22,6 +22,12 @@ export interface CultoItem {
   mediaLink?: string;
 }
 
+export interface MediaEntry {
+  src: string;
+  name?: string;
+  type?: 'image' | 'video';
+}
+
 export interface EventoItem {
   id: string;
   categoria: EventoCategoria;
@@ -31,6 +37,7 @@ export interface EventoItem {
   mediaSrc?: string;
   mediaName?: string;
   mediaLink?: string;
+  mediaItems?: MediaEntry[];
 }
 
 export interface AppStoreData {

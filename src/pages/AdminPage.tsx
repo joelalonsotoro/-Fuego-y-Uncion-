@@ -1,5 +1,16 @@
-import { useRef, useState } from 'react';
-import { Lock, Pencil, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Cake,
+  Image as ImageIcon,
+  Lock,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Upload,
+  Video,
+  X,
+} from 'lucide-react';
 import { GitHubSyncCard } from '../components/GitHubSyncCard';
 import {
   DEFAULT_STORE,
@@ -12,6 +23,7 @@ import {
   MAX_LOCAL_FILE_BYTES,
   clearGitHubConfig,
   commitDataJsonToGitHub,
+  isVideoMediaSrc,
   loadGitHubConfig,
   uploadMediaToGitHub,
   type GitHubConfig,
@@ -22,8 +34,21 @@ import type {
   CultoItem,
   EventoCategoria,
   EventoItem,
+  MediaEntry,
   ParteCulto,
 } from '../types';
+
+interface QueuedFile {
+  id: string;
+  file: File;
+  previewUrl: string;
+  isVideo: boolean;
+}
+
+function formatFileSizeMb(bytes: number): string {
+  const mb = bytes / (1024 * 1024);
+  return mb < 0.1 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${mb.toFixed(1)} MB`;
+}
 
 interface AdminPageProps {
   store: AppStoreData;
@@ -41,11 +66,15 @@ interface AdminPageProps {
   onLock?: () => void;
 }
 
-const SECTION_TABS: { key: AdminSection; label: string }[] = [
+const SECTION_TABS: {
+  key: AdminSection;
+  label: string;
+  icon?: typeof ImageIcon;
+}[] = [
   { key: 'cultos', label: 'Cultos' },
-  { key: 'fotos', label: 'Fotos' },
-  { key: 'videos', label: 'Videos' },
-  { key: 'cumpleanos', label: 'Cumpleaños' },
+  { key: 'fotos', label: 'Fotos', icon: ImageIcon },
+  { key: 'videos', label: 'Videos', icon: Video },
+  { key: 'cumpleanos', label: 'Cumpleaños', icon: Cake },
 ];
 
 const SECTION_CONFIG: Record<
@@ -142,7 +171,8 @@ export function AdminPage({
 
   const [sourceMode, setSourceMode] = useState<'archivo' | 'link'>('archivo');
   const [mediaLink, setMediaLink] = useState('');
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [queuedFiles, setQueuedFiles] = useState<QueuedFile[]>([]);
+  const [existingMediaItems, setExistingMediaItems] = useState<MediaEntry[]>([]);
   const [existingMediaSrc, setExistingMediaSrc] = useState<string>('');
   const [existingMediaName, setExistingMediaName] = useState<string>('');
   const [statusMessage, setStatusMessage] = useState<string>('Listo');
@@ -167,6 +197,21 @@ export function AdminPage({
     ? cultos
     : eventos.filter((ev) => ev.categoria === activeSection);
 
+  const objectUrlsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    const urls = objectUrlsRef.current;
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.length = 0;
+    };
+  }, []);
+
+  const revokeAllQueuedUrls = () => {
+    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    objectUrlsRef.current = [];
+  };
+
   const resetForm = () => {
     setEditingId(null);
     setTitulo('');
@@ -177,7 +222,9 @@ export function AdminPage({
     setParteNombre('');
     setParteRol('');
     setMediaLink('');
-    setSelectedFile(null);
+    revokeAllQueuedUrls();
+    setQueuedFiles([]);
+    setExistingMediaItems([]);
     setExistingMediaSrc('');
     setExistingMediaName('');
     if (fileInputRef.current) {
@@ -222,7 +269,9 @@ export function AdminPage({
     setSourceMode(item.mediaLink ? 'link' : 'archivo');
     setExistingMediaSrc(item.mediaSrc || '');
     setExistingMediaName(item.mediaName || '');
-    setSelectedFile(null);
+    setExistingMediaItems([]);
+    revokeAllQueuedUrls();
+    setQueuedFiles([]);
     setStatusMessage(`Editando "${item.nombre}"`);
     setStatusKind('idle');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -237,10 +286,74 @@ export function AdminPage({
     setSourceMode(item.mediaLink ? 'link' : 'archivo');
     setExistingMediaSrc(item.mediaSrc || '');
     setExistingMediaName(item.mediaName || '');
-    setSelectedFile(null);
+    if (Array.isArray(item.mediaItems) && item.mediaItems.length > 0) {
+      setExistingMediaItems(item.mediaItems.map((m) => ({ ...m })));
+    } else if (item.mediaSrc) {
+      setExistingMediaItems([
+        {
+          src: item.mediaSrc,
+          name: item.mediaName,
+          type: isVideoMediaSrc(item.mediaSrc) ? 'video' : 'image',
+        },
+      ]);
+    } else {
+      setExistingMediaItems([]);
+    }
+    revokeAllQueuedUrls();
+    setQueuedFiles([]);
     setStatusMessage(`Editando "${item.titulo}"`);
     setStatusKind('idle');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = Array.from(e.target.files || []);
+    if (fileList.length === 0) return;
+
+    if (isCultos) {
+      revokeAllQueuedUrls();
+      const first = fileList[0];
+      const previewUrl = URL.createObjectURL(first);
+      objectUrlsRef.current.push(previewUrl);
+      setQueuedFiles([
+        {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          file: first,
+          previewUrl,
+          isVideo: first.type.startsWith('video/'),
+        },
+      ]);
+    } else {
+      const additions: QueuedFile[] = fileList.map((file) => {
+        const previewUrl = URL.createObjectURL(file);
+        objectUrlsRef.current.push(previewUrl);
+        return {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${file.name}`,
+          file,
+          previewUrl,
+          isVideo: file.type.startsWith('video/') || isVideoMediaSrc(file.name),
+        };
+      });
+      setQueuedFiles((prev) => [...prev, ...additions]);
+    }
+
+    // Reset input so selecting the same file again still triggers onChange
+    e.target.value = '';
+  };
+
+  const handleRemoveQueuedFile = (id: string) => {
+    setQueuedFiles((prev) => {
+      const target = prev.find((q) => q.id === id);
+      if (target) {
+        URL.revokeObjectURL(target.previewUrl);
+        objectUrlsRef.current = objectUrlsRef.current.filter((u) => u !== target.previewUrl);
+      }
+      return prev.filter((q) => q.id !== id);
+    });
+  };
+
+  const handleRemoveExistingMedia = (index: number) => {
+    setExistingMediaItems((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const syncSnapshotIfConnected = async (
@@ -322,15 +435,16 @@ export function AdminPage({
         return;
       }
 
+      const cultoFile = queuedFiles[0]?.file || null;
       setSubmitting(true);
       let nextMediaSrc = sourceMode === 'link' ? '' : existingMediaSrc;
-      let nextMediaName = selectedFile ? selectedFile.name : existingMediaName || '';
+      let nextMediaName = cultoFile ? cultoFile.name : existingMediaName || '';
       let uploadedNote: string | undefined;
 
-      if (sourceMode === 'archivo' && selectedFile && githubConfig) {
+      if (sourceMode === 'archivo' && cultoFile && githubConfig) {
         setStatusMessage('Subiendo archivo a docs/media...');
         setStatusKind('idle');
-        const upload = await uploadMediaToGitHub(githubConfig, selectedFile, cleanTitulo);
+        const upload = await uploadMediaToGitHub(githubConfig, cultoFile, cleanTitulo);
         if (!upload.ok || !upload.relativePath) {
           setSubmitting(false);
           setStatusMessage(upload.error || 'No se pudo subir el archivo a GitHub.');
@@ -338,7 +452,7 @@ export function AdminPage({
           return;
         }
         nextMediaSrc = upload.relativePath;
-        nextMediaName = upload.fileName || selectedFile.name;
+        nextMediaName = upload.fileName || cultoFile.name;
         uploadedNote = `Archivo guardado en ${upload.repoPath}. GitHub Pages puede tardar 1-2 min en mostrarlo.`;
       }
 
@@ -384,58 +498,106 @@ export function AdminPage({
     }
 
     setSubmitting(true);
-    let finalMediaSrc = sourceMode === 'link' ? '' : existingMediaSrc;
-    let finalMediaName = selectedFile ? selectedFile.name : existingMediaName || '';
+    let combinedMedia: MediaEntry[] = sourceMode === 'link' ? [] : [...existingMediaItems];
     let uploadedNote: string | undefined;
 
-    if (sourceMode === 'archivo' && selectedFile) {
+    if (sourceMode === 'archivo' && queuedFiles.length > 0) {
       if (githubConfig) {
-        setStatusMessage('Subiendo archivo a docs/media...');
-        setStatusKind('idle');
-        const upload = await uploadMediaToGitHub(githubConfig, selectedFile, cleanTitulo);
-        if (!upload.ok || !upload.relativePath) {
-          setSubmitting(false);
-          setStatusMessage(upload.error || 'No se pudo subir el archivo a GitHub.');
-          setStatusKind('error');
-          return;
-        }
-        finalMediaSrc = upload.relativePath;
-        finalMediaName = upload.fileName || selectedFile.name;
-        uploadedNote = `Archivo guardado en ${upload.repoPath}. GitHub Pages puede tardar 1-2 min en mostrarlo.`;
-      } else {
-        const isImage = selectedFile.type.startsWith('image/');
-        const isVideo = selectedFile.type.startsWith('video/');
-        if (selectedFile.size > MAX_LOCAL_FILE_BYTES) {
-          setSubmitting(false);
+        const total = queuedFiles.length;
+        const uploaded: MediaEntry[] = [];
+        const completedIds = new Set<string>();
+
+        for (let i = 0; i < total; i += 1) {
+          const entry = queuedFiles[i];
           setStatusMessage(
-            'El archivo supera 3 MB. Conecta GitHub para subir hasta 25 MB o usa un enlace.'
+            total > 1
+              ? `Subiendo ${i + 1} de ${total} archivos a docs/media...`
+              : 'Subiendo archivo a docs/media...'
           );
-          setStatusKind('error');
-          return;
-        }
-        if (isImage || isVideo) {
-          try {
-            const dataUrl = await readFileAsDataUrl(selectedFile);
-            finalMediaSrc = dataUrl || existingMediaSrc;
-          } catch {
+          setStatusKind('idle');
+          const upload = await uploadMediaToGitHub(githubConfig, entry.file, cleanTitulo);
+          if (!upload.ok || !upload.relativePath) {
+            // Keep already-uploaded files so a retry doesn't re-upload them
+            if (uploaded.length > 0) {
+              setExistingMediaItems((prev) => [...prev, ...uploaded]);
+              setQueuedFiles((prev) => {
+                prev.forEach((q) => {
+                  if (completedIds.has(q.id)) {
+                    URL.revokeObjectURL(q.previewUrl);
+                    objectUrlsRef.current = objectUrlsRef.current.filter((u) => u !== q.previewUrl);
+                  }
+                });
+                return prev.filter((q) => !completedIds.has(q.id));
+              });
+            }
             setSubmitting(false);
-            setStatusMessage('No se pudo leer el archivo seleccionado.');
+            setStatusMessage(
+              `Error en "${entry.file.name}": ${upload.error || 'No se pudo subir a GitHub.'}`
+            );
             setStatusKind('error');
             return;
           }
+          completedIds.add(entry.id);
+          uploaded.push({
+            src: upload.relativePath,
+            name: upload.fileName || entry.file.name,
+            type: entry.isVideo || isVideoMediaSrc(upload.relativePath) ? 'video' : 'image',
+          });
         }
+
+        combinedMedia = [...combinedMedia, ...uploaded];
+        uploadedNote =
+          total > 1
+            ? `${total} archivos guardados en docs/media/. GitHub Pages puede tardar 1-2 min en mostrarlos.`
+            : `Archivo guardado en docs/media/${uploaded[0].name}. GitHub Pages puede tardar 1-2 min en mostrarlo.`;
+      } else {
+        const localEntries: MediaEntry[] = [];
+        for (const entry of queuedFiles) {
+          const isImage = entry.file.type.startsWith('image/');
+          const isVideo = entry.file.type.startsWith('video/');
+          if (entry.file.size > MAX_LOCAL_FILE_BYTES) {
+            setSubmitting(false);
+            setStatusMessage(
+              `"${entry.file.name}" supera 3 MB. Conecta GitHub para subir hasta 25 MB o usa un enlace.`
+            );
+            setStatusKind('error');
+            return;
+          }
+          if (isImage || isVideo) {
+            try {
+              const dataUrl = await readFileAsDataUrl(entry.file);
+              if (dataUrl) {
+                localEntries.push({
+                  src: dataUrl,
+                  name: entry.file.name,
+                  type: isVideo ? 'video' : 'image',
+                });
+              }
+            } catch {
+              setSubmitting(false);
+              setStatusMessage(`No se pudo leer "${entry.file.name}".`);
+              setStatusKind('error');
+              return;
+            }
+          }
+        }
+        combinedMedia = [...combinedMedia, ...localEntries];
       }
     }
 
+    const firstMedia = combinedMedia[0];
     const item: EventoItem = {
       id: editingId || `item_${Date.now()}`,
       categoria: activeSection as EventoCategoria,
       titulo: cleanTitulo,
       fecha: cleanFecha,
       descripcion: cleanDetalle,
-      mediaSrc: finalMediaSrc,
-      mediaName: finalMediaName,
+      mediaSrc: sourceMode === 'link' ? '' : firstMedia?.src || '',
+      mediaName: sourceMode === 'link' ? '' : firstMedia?.name || '',
       mediaLink: cleanLink,
+      ...(sourceMode === 'archivo' && combinedMedia.length > 0
+        ? { mediaItems: combinedMedia }
+        : {}),
     };
 
     const res = editingId ? onUpdateEvento(item) : onAddEvento(item);
@@ -574,9 +736,14 @@ export function AdminPage({
     }
   };
 
-  const displayFileName = selectedFile
-    ? selectedFile.name
-    : existingMediaName || 'Seleccionar archivo local';
+  const totalEventoMedia = existingMediaItems.length + queuedFiles.length;
+  const displayFileName = isCultos
+    ? queuedFiles[0]?.file.name || existingMediaName || 'Seleccionar archivo local'
+    : totalEventoMedia === 0
+    ? 'Seleccionar fotos o videos'
+    : totalEventoMedia === 1
+    ? queuedFiles[0]?.file.name || existingMediaItems[0]?.name || '1 archivo seleccionado'
+    : `${totalEventoMedia} archivos seleccionados (añadir más)`;
 
   const lastUpdatedLabel = store.updatedAt
     ? new Date(store.updatedAt).toLocaleDateString('es-ES', {
@@ -617,20 +784,34 @@ export function AdminPage({
         >
           {SECTION_TABS.map((tab) => {
             const active = activeSection === tab.key;
+            const Icon = tab.icon;
             return (
               <button
                 key={tab.key}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-label={tab.label}
+                title={tab.label}
                 onClick={() => handleSectionChange(tab.key)}
-                className={`min-h-[40px] rounded-full px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#3B82F6] sm:px-4 ${
+                className={`flex min-h-[42px] min-w-[44px] items-center justify-center rounded-full px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#3B82F6] sm:px-4 ${
                   active
                     ? 'bg-[#1C2147] text-[#F2F4FF]'
                     : 'text-[#B8BCE0] hover:text-[#F2F4FF]'
                 }`}
               >
-                {tab.label}
+                {Icon ? (
+                  <>
+                    <Icon
+                      className="h-[18px] w-[18px]"
+                      strokeWidth={active ? 2.3 : 1.9}
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">{tab.label}</span>
+                  </>
+                ) : (
+                  tab.label
+                )}
               </button>
             );
           })}
@@ -872,7 +1053,7 @@ export function AdminPage({
               </div>
 
               {sourceMode === 'archivo' ? (
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-2">
                   <label
                     htmlFor="campo-archivo"
                     data-ripple="true"
@@ -883,24 +1064,113 @@ export function AdminPage({
                       <span className="truncate text-sm">{displayFileName}</span>
                     </span>
                     <span className="text-xs font-semibold text-[#F2F4FF] whitespace-nowrap shrink-0">
-                      Examinar
+                      {!isCultos && totalEventoMedia > 0 ? 'Añadir más' : 'Examinar'}
                     </span>
                     <input
                       ref={fileInputRef}
                       id="campo-archivo"
                       type="file"
-                      accept="image/*,video/*,.pdf"
+                      multiple={!isCultos}
+                      accept={isCultos ? 'image/*,video/*,.pdf' : 'image/*,video/*'}
                       className="sr-only"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0] || null;
-                        setSelectedFile(file);
-                      }}
+                      onChange={handleFilesSelected}
                     />
                   </label>
+
+                  {!isCultos && (existingMediaItems.length > 0 || queuedFiles.length > 0) && (
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      {existingMediaItems.map((media, idx) => {
+                        const isVid = media.type === 'video' || isVideoMediaSrc(media.src);
+                        return (
+                          <div
+                            key={`existing-${idx}-${media.src.slice(-16)}`}
+                            className="group relative aspect-square overflow-hidden rounded-xl border border-[#2D3366]/70 bg-[#0E1128]"
+                          >
+                            {isVid ? (
+                              <video
+                                src={media.src}
+                                preload="metadata"
+                                muted
+                                playsInline
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <img
+                                src={media.src}
+                                alt={media.name || `Archivo ${idx + 1}`}
+                                className="h-full w-full object-cover"
+                              />
+                            )}
+                            {isVid && (
+                              <span
+                                aria-hidden="true"
+                                className="absolute bottom-1 left-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#08091A]/80 text-[#F2F4FF]"
+                              >
+                                <Video className="h-3 w-3" />
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveExistingMedia(idx)}
+                              aria-label={`Quitar ${media.name || `archivo ${idx + 1}`}`}
+                              className="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#08091A]/85 text-[#F2F4FF] transition-colors hover:bg-[#FB7185] hover:text-[#1A050A]"
+                            >
+                              <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        );
+                      })}
+
+                      {queuedFiles.map((entry, idx) => (
+                        <div
+                          key={entry.id}
+                          className="group relative aspect-square overflow-hidden rounded-xl border border-[#3B82F6]/60 bg-[#0E1128]"
+                        >
+                          {entry.isVideo ? (
+                            <video
+                              src={entry.previewUrl}
+                              preload="metadata"
+                              muted
+                              playsInline
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <img
+                              src={entry.previewUrl}
+                              alt={entry.file.name || `Nuevo archivo ${idx + 1}`}
+                              className="h-full w-full object-cover"
+                            />
+                          )}
+                          <span className="absolute bottom-1 left-1 rounded bg-[#08091A]/80 px-1.5 py-0.5 font-mono text-[10px] text-[#F2F4FF] tabular-nums">
+                            {formatFileSizeMb(entry.file.size)}
+                          </span>
+                          {entry.isVideo && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute top-1 left-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#08091A]/80 text-[#F2F4FF]"
+                            >
+                              <Video className="h-3 w-3" />
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveQueuedFile(entry.id)}
+                            aria-label={`Quitar ${entry.file.name}`}
+                            className="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#08091A]/85 text-[#F2F4FF] transition-colors hover:bg-[#FB7185] hover:text-[#1A050A]"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   <span className="text-[11px] text-[#7E84B3]">
                     {githubConfig
-                      ? `Se subirá automáticamente a docs/media/ (máx. ${Math.round(MAX_GITHUB_FILE_BYTES / (1024 * 1024))} MB).`
-                      : `Sin conexión a GitHub se guarda solo en este navegador (máx. ${Math.round(MAX_LOCAL_FILE_BYTES / (1024 * 1024))} MB).`}
+                      ? isCultos
+                        ? `Se subirá automáticamente a docs/media/ (máx. ${Math.round(MAX_GITHUB_FILE_BYTES / (1024 * 1024))} MB).`
+                        : `Puedes elegir varias fotos o videos. Se subirán a docs/media/ (máx. ${Math.round(MAX_GITHUB_FILE_BYTES / (1024 * 1024))} MB c/u).`
+                      : `Sin conexión a GitHub se guarda solo en este navegador (máx. ${Math.round(MAX_LOCAL_FILE_BYTES / (1024 * 1024))} MB c/u).`}
                   </span>
                 </div>
               ) : (
@@ -1121,16 +1391,26 @@ export function AdminPage({
                               Enlace: {ev.mediaLink}
                             </span>
                           )}
-                          {!ev.mediaLink && ev.mediaSrc?.startsWith('./media/') && (
-                            <span className="truncate font-mono text-xs text-[#93C5FD]">
-                              {ev.mediaSrc}
+                          {!ev.mediaLink && ev.mediaItems && ev.mediaItems.length > 1 && (
+                            <span className="truncate font-mono text-xs text-[#93C5FD] tabular-nums">
+                              {ev.mediaItems.length} archivos en esta publicación
                             </span>
                           )}
-                          {!ev.mediaLink && !ev.mediaSrc?.startsWith('./media/') && ev.mediaName && (
-                            <span className="truncate text-xs font-medium text-[#93C5FD]">
-                              Archivo: {ev.mediaName}
-                            </span>
-                          )}
+                          {!ev.mediaLink &&
+                            (!ev.mediaItems || ev.mediaItems.length <= 1) &&
+                            ev.mediaSrc?.startsWith('./media/') && (
+                              <span className="truncate font-mono text-xs text-[#93C5FD]">
+                                {ev.mediaSrc}
+                              </span>
+                            )}
+                          {!ev.mediaLink &&
+                            (!ev.mediaItems || ev.mediaItems.length <= 1) &&
+                            !ev.mediaSrc?.startsWith('./media/') &&
+                            ev.mediaName && (
+                              <span className="truncate text-xs font-medium text-[#93C5FD]">
+                                Archivo: {ev.mediaName}
+                              </span>
+                            )}
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2">

@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import { Cake, ExternalLink, Image as ImageIcon, Play, Video } from 'lucide-react';
-import { CATEGORY_LABELS, getFallbackMedia, getSafeExternalUrl } from '../data/store';
+import {
+  CATEGORY_LABELS,
+  getEventoMediaList,
+  getSafeExternalUrl,
+} from '../data/store';
 import { isVideoMediaSrc } from '../services/githubSync';
 import type { EventoCategoria, EventoFilter, EventoItem } from '../types';
 import { MediaImage } from '../components/MediaImage';
 
 interface EventosPageProps {
   eventos: EventoItem[];
-  onSelectEvento: (evento: EventoItem) => void;
+  onSelectEvento: (evento: EventoItem, initialMediaIndex?: number) => void;
 }
 
 const FILTER_OPTIONS: {
@@ -99,7 +103,11 @@ export function EventosPage({ eventos, onSelectEvento }: EventosPageProps) {
         <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((ev) => {
             const Icon = getCategoryIcon(ev.categoria);
-            const mediaSrc = ev.mediaSrc || getFallbackMedia(ev.categoria);
+            const mediaList = getEventoMediaList(ev);
+            const mediaCount = mediaList.length;
+            const hasVideoInList = mediaList.some(
+              (m) => m.type === 'video' || isVideoMediaSrc(m.src)
+            );
             const safeLink = getSafeExternalUrl(ev.mediaLink);
 
             return (
@@ -107,36 +115,94 @@ export function EventosPage({ eventos, onSelectEvento }: EventosPageProps) {
                 key={ev.id}
                 className="glass-surface group flex h-full flex-col overflow-hidden rounded-2xl p-3 shadow-sm"
               >
-                <button
-                  type="button"
-                  onClick={() => onSelectEvento(ev)}
-                  aria-label={`Abrir ${ev.titulo}`}
-                  className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#0E1128] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
-                >
-                  {isVideoMediaSrc(ev.mediaSrc) ? (
-                    <video
-                      src={mediaSrc}
-                      preload="metadata"
-                      muted
-                      playsInline
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <MediaImage
-                      src={mediaSrc}
-                      alt={ev.titulo}
-                      categoria={ev.categoria}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                  )}
-                  {(ev.categoria === 'videos' || isVideoMediaSrc(ev.mediaSrc)) && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors duration-150 group-hover:bg-black/35">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#11142D]/85 text-[#F2F4FF] shadow-lg backdrop-blur-md ring-1 ring-white/15">
-                        <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />
-                      </span>
-                    </div>
-                  )}
-                </button>
+                {mediaCount <= 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectEvento(ev, 0)}
+                    aria-label={`Abrir ${ev.titulo}`}
+                    className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#0E1128] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
+                  >
+                    {mediaList[0].type === 'video' || isVideoMediaSrc(mediaList[0].src) ? (
+                      <video
+                        src={mediaList[0].src}
+                        preload="metadata"
+                        muted
+                        playsInline
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <MediaImage
+                        src={mediaList[0].src}
+                        alt={ev.titulo}
+                        categoria={ev.categoria}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    )}
+                    {(ev.categoria === 'videos' ||
+                      mediaList[0].type === 'video' ||
+                      isVideoMediaSrc(mediaList[0].src)) && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors duration-150 group-hover:bg-black/35">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#11142D]/85 text-[#F2F4FF] shadow-lg backdrop-blur-md ring-1 ring-white/15">
+                          <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />
+                        </span>
+                      </div>
+                    )}
+                  </button>
+                ) : (
+                  <div
+                    className={`grid aspect-video w-full gap-1 overflow-hidden rounded-xl bg-[#0E1128] ${
+                      mediaCount === 2 ? 'grid-cols-2' : 'grid-cols-2 grid-rows-2'
+                    }`}
+                  >
+                    {mediaList.slice(0, 4).map((item, idx) => {
+                      const isVid = item.type === 'video' || isVideoMediaSrc(item.src);
+                      const showMoreOverlay = idx === 3 && mediaCount > 4;
+                      const spanFullRow = mediaCount === 3 && idx === 0;
+                      return (
+                        <button
+                          key={`${ev.id}-media-${idx}`}
+                          type="button"
+                          onClick={() => onSelectEvento(ev, idx)}
+                          aria-label={`Ver archivo ${idx + 1} de ${mediaCount} en ${ev.titulo}`}
+                          className={`group/tile relative h-full w-full overflow-hidden bg-[#141836] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#3B82F6] ${
+                            spanFullRow ? 'row-span-2' : ''
+                          }`}
+                        >
+                          {isVid ? (
+                            <video
+                              src={item.src}
+                              preload="metadata"
+                              muted
+                              playsInline
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <MediaImage
+                              src={item.src}
+                              alt={item.name || `${ev.titulo} (${idx + 1})`}
+                              categoria={ev.categoria}
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover/tile:scale-105"
+                            />
+                          )}
+                          {isVid && !showMoreOverlay && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors group-hover/tile:bg-black/35">
+                              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#11142D]/85 text-[#F2F4FF] ring-1 ring-white/15">
+                                <Play className="ml-0.5 h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                              </span>
+                            </div>
+                          )}
+                          {showMoreOverlay && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-[#08091A]/70 backdrop-blur-[2px] transition-colors group-hover/tile:bg-[#08091A]/60">
+                              <span className="font-display text-xl font-bold text-[#F2F4FF] tabular-nums">
+                                +{mediaCount - 4}
+                              </span>
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div className="flex flex-1 flex-col gap-2.5 px-2 pt-4 pb-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#B8BCE0]">
@@ -146,11 +212,19 @@ export function EventosPage({ eventos, onSelectEvento }: EventosPageProps) {
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">{ev.fecha}</span>
+                    {mediaCount > 1 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">
+                          {mediaCount} {hasVideoInList ? 'archivos' : 'fotos'}
+                        </span>
+                      </>
+                    )}
                   </div>
 
                   <button
                     type="button"
-                    onClick={() => onSelectEvento(ev)}
+                    onClick={() => onSelectEvento(ev, 0)}
                     className="text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
                   >
                     <h2 className="font-display text-[17px] font-semibold tracking-tight text-[#F2F4FF] transition-colors duration-150 group-hover:text-white">

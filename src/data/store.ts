@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { AppStoreData, CultoItem, EventoCategoria, EventoItem } from '../types';
+import type { AppStoreData, CultoItem, EventoCategoria, EventoItem, MediaEntry } from '../types';
 import churchLogo from '../assets/images/church_logo_1798497074698.jpg';
 import eventoFotosImg from '../assets/images/evento_fotos_1798497076177.jpg';
 import eventoVideoImg from '../assets/images/evento_video_1798497076896.jpg';
@@ -116,18 +116,67 @@ const BUNDLED_ASSET_VALUES = new Set<string>([
   ASSETS.cumpleanos,
 ]);
 
+function inferMediaType(src: string): 'image' | 'video' {
+  const lower = src.toLowerCase();
+  if (lower.startsWith('data:video/')) return 'video';
+  const clean = lower.split('?')[0].split('#')[0];
+  if (
+    clean.endsWith('.mp4') ||
+    clean.endsWith('.webm') ||
+    clean.endsWith('.mov') ||
+    clean.endsWith('.m4v') ||
+    clean.endsWith('.ogv')
+  ) {
+    return 'video';
+  }
+  return 'image';
+}
+
 function normalizeMediaSrc(evento: EventoItem): EventoItem {
-  if (!evento.mediaSrc) {
-    return evento;
+  const next: EventoItem = { ...evento };
+  if (next.mediaSrc && next.mediaSrc.startsWith('https://lh3.googleusercontent.com/aida/')) {
+    next.mediaSrc = ASSETS[next.categoria] ?? ASSETS.fotos;
   }
-  // If previously persisted data contains old hotlinked Google URLs, replace with reliable local assets
-  if (evento.mediaSrc.startsWith('https://lh3.googleusercontent.com/aida/')) {
-    return {
-      ...evento,
-      mediaSrc: ASSETS[evento.categoria] ?? ASSETS.fotos,
-    };
+  if (Array.isArray(next.mediaItems)) {
+    next.mediaItems = next.mediaItems
+      .filter((item) => item && typeof item.src === 'string' && item.src.trim().length > 0)
+      .map((item) => {
+        const src = item.src.startsWith('https://lh3.googleusercontent.com/aida/')
+          ? ASSETS[next.categoria] ?? ASSETS.fotos
+          : item.src;
+        return {
+          ...item,
+          src,
+          type: item.type || inferMediaType(src),
+        };
+      });
   }
-  return evento;
+  return next;
+}
+
+export function getEventoMediaList(evento: EventoItem): MediaEntry[] {
+  if (Array.isArray(evento.mediaItems) && evento.mediaItems.length > 0) {
+    return evento.mediaItems.map((item) => ({
+      src: item.src,
+      name: item.name,
+      type: item.type || inferMediaType(item.src),
+    }));
+  }
+  if (evento.mediaSrc) {
+    return [
+      {
+        src: evento.mediaSrc,
+        name: evento.mediaName,
+        type: inferMediaType(evento.mediaSrc),
+      },
+    ];
+  }
+  return [
+    {
+      src: getFallbackMedia(evento.categoria),
+      type: evento.categoria === 'videos' ? 'video' : 'image',
+    },
+  ];
 }
 
 function isValidStoreShape(value: unknown): value is AppStoreData {
@@ -145,11 +194,20 @@ export function buildPortableDatabaseJson(store: AppStoreData): AppStoreData {
     })),
     eventos: store.eventos.map((e) => {
       const isBundledDefault = Boolean(e.mediaSrc && BUNDLED_ASSET_VALUES.has(e.mediaSrc));
+      const cleanMediaItems = Array.isArray(e.mediaItems)
+        ? e.mediaItems
+            .filter((item) => item && typeof item.src === 'string' && !BUNDLED_ASSET_VALUES.has(item.src))
+            .map((item) => ({
+              src: item.src,
+              name: item.name,
+              type: item.type || inferMediaType(item.src),
+            }))
+        : undefined;
       return {
         ...e,
-        // Keep data URLs and custom external image URLs; clear Vite-hashed default paths
-        // so data.json stays portable across rebuilds and automatically uses bundled defaults.
+        // Keep data URLs, ./media/ paths, and custom external URLs; clear Vite-hashed default paths
         mediaSrc: isBundledDefault ? '' : e.mediaSrc || '',
+        ...(cleanMediaItems && cleanMediaItems.length > 0 ? { mediaItems: cleanMediaItems } : {}),
       };
     }),
   };

@@ -28,6 +28,7 @@ function readRouteFromHash(): RouteKey {
 export default function App() {
   const [route, setRoute] = useState<RouteKey>(() => readRouteFromHash());
   const [selectedEvento, setSelectedEvento] = useState<EventoItem | null>(null);
+  const [selectedMediaIndex, setSelectedMediaIndex] = useState<number>(0);
   const [adminUnlocked, setAdminUnlocked] = useState<boolean>(() => isAdminSessionUnlocked());
   const {
     store,
@@ -61,6 +62,16 @@ export default function App() {
     }
   }, []);
 
+  const handleOpenEvento = useCallback((evento: EventoItem, initialIndex = 0) => {
+    setSelectedEvento(evento);
+    setSelectedMediaIndex(initialIndex);
+  }, []);
+
+  const handleCloseEvento = useCallback(() => {
+    setSelectedEvento(null);
+    setSelectedMediaIndex(0);
+  }, []);
+
   return (
     <div className="relative flex min-h-screen w-full flex-col bg-[#08091A] text-[#F2F4FF]">
       <AmbientBackground />
@@ -77,7 +88,7 @@ export default function App() {
           <InicioPage
             eventos={store.eventos}
             onNavigate={handleNavigate}
-            onSelectEvento={setSelectedEvento}
+            onSelectEvento={handleOpenEvento}
           />
         )}
 
@@ -88,7 +99,7 @@ export default function App() {
         {route === 'eventos' && (
           <EventosPage
             eventos={store.eventos}
-            onSelectEvento={setSelectedEvento}
+            onSelectEvento={handleOpenEvento}
           />
         )}
 
@@ -130,7 +141,8 @@ export default function App() {
 
       <EventModal
         evento={selectedEvento}
-        onClose={() => setSelectedEvento(null)}
+        initialMediaIndex={selectedMediaIndex}
+        onClose={handleCloseEvento}
       />
     </div>
   );
