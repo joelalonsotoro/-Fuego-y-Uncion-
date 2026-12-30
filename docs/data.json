@@ -1,16 +1,5 @@
 {
-  "updatedAt": "2026-12-30T05:38:55.717Z",
+  "updatedAt": "2026-12-30T05:39:41.291Z",
   "cultos": [],
-  "eventos": [
-    {
-      "id": "item_1798519403498",
-      "categoria": "cumpleanos",
-      "titulo": "Joel",
-      "fecha": "1 de Julio",
-      "descripcion": "Gracias",
-      "mediaSrc": "./media/img_3637_1798519384285.jpg",
-      "mediaName": "img_3637_1798519384285.jpg",
-      "mediaLink": ""
-    }
-  ]
+  "eventos": []
 }
