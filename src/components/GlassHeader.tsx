@@ -17,7 +17,7 @@ export function GlassHeader({ activeRoute, onNavigate }: GlassHeaderProps) {
   const isAdmin = activeRoute === 'administrador';
 
   return (
-    <div className="sticky top-0 z-40 w-full isolate bg-gradient-to-b from-[#070817]/75 via-[#070817]/30 to-transparent">
+    <div className="sticky top-0 z-40 w-full bg-gradient-to-b from-[#070817]/65 via-[#070817]/22 to-transparent">
       <div className="mx-auto w-full max-w-6xl px-4 pt-3 pb-2 sm:px-6 md:px-8 md:pt-4">
         <header className="glass-island flex h-16 items-center justify-between gap-4 rounded-full px-3 md:gap-8 md:px-5">
         {/* Zone 1: Brand mark / mobile back affordance */}

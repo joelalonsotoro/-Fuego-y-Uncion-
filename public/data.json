@@ -1,6 +1,21 @@
 {
-  "updatedAt": "2027-01-02T02:55:33.775Z",
+  "updatedAt": "2027-01-02T04:39:56.556Z",
   "cultos": [
+    {
+      "id": "item_1798864736739",
+      "nombre": "Segundo ayuno",
+      "fecha": "Sábado 2 de enero",
+      "hora": "8:00 AM",
+      "partes": [
+        {
+          "nombre": "Pastor",
+          "rol": "Dirección y Mensaje"
+        }
+      ],
+      "mediaSrc": "",
+      "mediaName": "",
+      "mediaLink": ""
+    },
     {
       "id": "item_1798858533775",
       "nombre": "Ayuno de inicio de Año",
@@ -22,7 +37,7 @@
       "id": "item_1798858431667",
       "categoria": "fotos",
       "titulo": "Cena de fin de año",
-      "fecha": "25 de diciembre",
+      "fecha": "25 de diciembre del 2026",
       "descripcion": "Gracias a Dios por esta Cena",
       "mediaSrc": "./media/crw_4408_1798858343481.jpg",
       "mediaName": "crw_4408_1798858343481.jpg",
