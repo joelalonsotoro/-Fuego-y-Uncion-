@@ -1,23 +1,5 @@
 {
-  "updatedAt": "2027-01-02T02:34:48.765Z",
+  "updatedAt": "2027-01-02T02:35:27.053Z",
   "cultos": [],
-  "eventos": [
-    {
-      "id": "item_1798857288764",
-      "categoria": "fotos",
-      "titulo": "Cena de fin de año",
-      "fecha": "25 de diciembre",
-      "descripcion": "g",
-      "mediaSrc": "./media/img_20261231_wa0001_1798857286125.jpg",
-      "mediaName": "img_20261231_wa0001_1798857286125.jpg",
-      "mediaLink": "",
-      "mediaItems": [
-        {
-          "src": "./media/img_20261231_wa0001_1798857286125.jpg",
-          "name": "img_20261231_wa0001_1798857286125.jpg",
-          "type": "image"
-        }
-      ]
-    }
-  ]
+  "eventos": []
 }
