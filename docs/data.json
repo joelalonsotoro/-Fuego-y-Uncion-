@@ -1,6 +1,21 @@
 {
-  "updatedAt": "2027-01-02T02:55:33.775Z",
+  "updatedAt": "2027-01-02T04:38:56.749Z",
   "cultos": [
+    {
+      "id": "item_1798864736739",
+      "nombre": "Segundo ayuno",
+      "fecha": "Sábado 2 de enero",
+      "hora": "8:00 AM",
+      "partes": [
+        {
+          "nombre": "Pastor",
+          "rol": "Dirección y Mensaje"
+        }
+      ],
+      "mediaSrc": "",
+      "mediaName": "",
+      "mediaLink": ""
+    },
     {
       "id": "item_1798858533775",
       "nombre": "Ayuno de inicio de Año",
