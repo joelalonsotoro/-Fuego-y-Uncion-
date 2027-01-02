@@ -1,6 +1,22 @@
 {
-  "updatedAt": "2027-01-02T05:10:18.571Z",
-  "cultos": [],
+  "updatedAt": "2027-01-02T05:12:17.993Z",
+  "cultos": [
+    {
+      "id": "item_1798866737992",
+      "nombre": "Jovenes",
+      "fecha": "5 de diciembre del 2027",
+      "hora": "8:00 PM",
+      "partes": [
+        {
+          "nombre": "Joel",
+          "rol": "Dirección"
+        }
+      ],
+      "mediaSrc": "",
+      "mediaName": "",
+      "mediaLink": ""
+    }
+  ],
   "eventos": [
     {
       "id": "item_1798858431667",
