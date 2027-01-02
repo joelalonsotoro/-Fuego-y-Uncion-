@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-02T03:59:45.254Z",
+  "updatedAt": "2027-01-02T03:59:54.184Z",
   "cultos": [
     {
       "id": "item_1798864736739",
@@ -19,7 +19,7 @@
     {
       "id": "item_1798858533775",
       "nombre": "Ayuno de inicio de Año",
-      "fecha": "Viernes 1 de enero",
+      "fecha": "Viernes 1 de enero de 2027",
       "hora": "8:00 AM",
       "partes": [
         {
