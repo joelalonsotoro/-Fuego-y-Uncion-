@@ -1,53 +1,5 @@
 {
-  "updatedAt": "2026-12-31T15:22:23.958Z",
-  "cultos": [
-    {
-      "id": "item_1798730543957",
-      "nombre": "Culto de despedida de Año",
-      "fecha": "Jueves 31 de Diciembre",
-      "hora": "10:00 PM",
-      "partes": [
-        {
-          "nombre": "Joel",
-          "rol": "Ofrenda"
-        },
-        {
-          "nombre": "Mailet",
-          "rol": "Dirección"
-        }
-      ],
-      "mediaSrc": "",
-      "mediaName": "",
-      "mediaLink": ""
-    }
-  ],
-  "eventos": [
-    {
-      "id": "item_1798730471463",
-      "categoria": "fotos",
-      "titulo": "Cena de Navidad",
-      "fecha": "25 de Diciembre",
-      "descripcion": "Rico puerco",
-      "mediaSrc": "./media/crw_4408_1798730407412.jpg",
-      "mediaName": "crw_4408_1798730407412.jpg",
-      "mediaLink": "",
-      "mediaItems": [
-        {
-          "src": "./media/crw_4408_1798730407412.jpg",
-          "name": "crw_4408_1798730407412.jpg",
-          "type": "image"
-        },
-        {
-          "src": "./media/crw_4403_1798730424202.jpg",
-          "name": "crw_4403_1798730424202.jpg",
-          "type": "image"
-        },
-        {
-          "src": "./media/20261225_155259_1798730457023.jpg",
-          "name": "20261225_155259_1798730457023.jpg",
-          "type": "image"
-        }
-      ]
-    }
-  ]
+  "updatedAt": "2027-01-02T03:19:58.716Z",
+  "cultos": [],
+  "eventos": []
 }
