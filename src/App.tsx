@@ -86,6 +86,7 @@ export default function App() {
       >
         {route === 'inicio' && (
           <InicioPage
+            cultos={store.cultos}
             eventos={store.eventos}
             onNavigate={handleNavigate}
             onSelectEvento={handleOpenEvento}
