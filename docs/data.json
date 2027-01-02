@@ -1,5 +1,33 @@
 {
-  "updatedAt": "2027-01-02T02:35:27.053Z",
+  "updatedAt": "2027-01-02T02:53:51.667Z",
   "cultos": [],
-  "eventos": []
+  "eventos": [
+    {
+      "id": "item_1798858431667",
+      "categoria": "fotos",
+      "titulo": "Cena de fin de año",
+      "fecha": "25 de diciembre",
+      "descripcion": "Gracias a Dios por esta Cena",
+      "mediaSrc": "./media/crw_4408_1798858343481.jpg",
+      "mediaName": "crw_4408_1798858343481.jpg",
+      "mediaLink": "",
+      "mediaItems": [
+        {
+          "src": "./media/crw_4408_1798858343481.jpg",
+          "name": "crw_4408_1798858343481.jpg",
+          "type": "image"
+        },
+        {
+          "src": "./media/img_3440_1798858383640.jpg",
+          "name": "img_3440_1798858383640.jpg",
+          "type": "image"
+        },
+        {
+          "src": "./media/img_20261231_wa0010_1798858428642.jpg",
+          "name": "img_20261231_wa0010_1798858428642.jpg",
+          "type": "image"
+        }
+      ]
+    }
+  ]
 }
