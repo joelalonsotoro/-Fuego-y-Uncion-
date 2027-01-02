@@ -79,7 +79,15 @@ export function parseSpanishDate(raw: string, referenceNow: Date = new Date()): 
     const month = Number(isoMatch[2]) - 1;
     const day = Number(isoMatch[3]);
     const d = new Date(year, month, day);
-    return Number.isNaN(d.getTime()) ? null : startOfDay(d);
+    if (
+      Number.isNaN(d.getTime()) ||
+      d.getFullYear() !== year ||
+      d.getMonth() !== month ||
+      d.getDate() !== day
+    ) {
+      return null;
+    }
+    return startOfDay(d);
   }
 
   // Numeric format: DD/MM/YYYY or DD/MM
@@ -90,7 +98,14 @@ export function parseSpanishDate(raw: string, referenceNow: Date = new Date()): 
     let year = slashMatch[3] ? Number(slashMatch[3]) : today.getFullYear();
     if (year < 100) year += 2000;
     const candidate = new Date(year, month, day);
-    if (Number.isNaN(candidate.getTime())) return null;
+    if (
+      Number.isNaN(candidate.getTime()) ||
+      candidate.getFullYear() !== year ||
+      candidate.getMonth() !== month ||
+      candidate.getDate() !== day
+    ) {
+      return null;
+    }
     if (!slashMatch[3]) {
       const diff = Math.round((startOfDay(candidate).getTime() - today.getTime()) / 86400000);
       if (diff < -180) {
@@ -116,10 +131,26 @@ export function parseSpanishDate(raw: string, referenceNow: Date = new Date()): 
     const currentYear = today.getFullYear();
     if (textMatch[3]) {
       const year = Number(textMatch[3]);
-      return startOfDay(new Date(year, month, day));
+      const explicit = startOfDay(new Date(year, month, day));
+      if (
+        Number.isNaN(explicit.getTime()) ||
+        explicit.getFullYear() !== year ||
+        explicit.getMonth() !== month ||
+        explicit.getDate() !== day
+      ) {
+        return null;
+      }
+      return explicit;
     }
 
     const candidate = startOfDay(new Date(currentYear, month, day));
+    if (
+      Number.isNaN(candidate.getTime()) ||
+      candidate.getMonth() !== month ||
+      candidate.getDate() !== day
+    ) {
+      return null;
+    }
     const diff = Math.round((candidate.getTime() - today.getTime()) / 86400000);
     // Keep dates within ±180 days in the closest logical year (e.g. "25 de Diciembre" on Jan 1 stays Dec last year, "5 de Enero" on Dec 28 rolls to Jan next year)
     if (diff < -180) {
@@ -156,11 +187,37 @@ function getCategoryLabel(cat: EventoItem['categoria']): string {
 }
 
 /**
- * Returns cultos and eventos ordered with:
- * 1. Today's items (diffDays === 0)
- * 2. Closest upcoming items (diffDays > 0, ascending)
- * 3. Most recent past items (diffDays < 0, descending)
- * 4. Items without a recognizable date
+ * Returns all eventos ordered by parsed date descending (most recent date first).
+ * Events without a recognizable date appear at the end in their original order.
+ * Ties preserve original array order.
+ */
+export function sortEventosByMostRecent(
+  eventos: EventoItem[],
+  referenceNow: Date = new Date()
+): EventoItem[] {
+  return eventos
+    .map((evento, index) => {
+      const parsed = parseSpanishDate(evento.fecha, referenceNow);
+      return {
+        evento,
+        index,
+        timestamp: parsed ? parsed.getTime() : null,
+      };
+    })
+    .sort((a, b) => {
+      if (a.timestamp === null && b.timestamp === null) return a.index - b.index;
+      if (a.timestamp === null) return 1;
+      if (b.timestamp === null) return -1;
+      if (b.timestamp !== a.timestamp) return b.timestamp - a.timestamp;
+      return a.index - b.index;
+    })
+    .map((entry) => entry.evento);
+}
+
+/**
+ * Returns cultos and eventos starting from today onward (diffDays >= 0),
+ * ordered ascending by date (today first, then closest upcoming dates).
+ * Past items (diffDays < 0) and items without a recognizable date are excluded.
  */
 export function buildOrderedUpcomingItems(
   cultos: CultoItem[],
@@ -194,24 +251,14 @@ export function buildOrderedUpcomingItems(
     })),
   ];
 
-  return items.sort((a, b) => {
-    const aDiff = a.diffDays;
-    const bDiff = b.diffDays;
-
-    const aRank = aDiff === null ? 3 : aDiff === 0 ? 0 : aDiff > 0 ? 1 : 2;
-    const bRank = bDiff === null ? 3 : bDiff === 0 ? 0 : bDiff > 0 ? 1 : 2;
-    if (aRank !== bRank) return aRank - bRank;
-
-    if (aRank === 1 && aDiff !== null && bDiff !== null) {
-      // Closest upcoming first
-      return aDiff - bDiff;
-    }
-    if (aRank === 2 && aDiff !== null && bDiff !== null) {
-      // Most recent past first
-      return bDiff - aDiff;
-    }
-    // Same day or same bucket: cultos slightly ahead of general notices
-    if (a.kind !== b.kind) return a.kind === 'culto' ? -1 : 1;
-    return 0;
-  });
+  return items
+    .filter((item) => item.diffDays !== null && item.diffDays >= 0)
+    .sort((a, b) => {
+      const aDiff = a.diffDays as number;
+      const bDiff = b.diffDays as number;
+      if (aDiff !== bDiff) return aDiff - bDiff;
+      // Same day: cultos ahead of general eventos
+      if (a.kind !== b.kind) return a.kind === 'culto' ? -1 : 1;
+      return 0;
+    });
 }

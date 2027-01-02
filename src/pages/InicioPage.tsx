@@ -11,7 +11,7 @@ interface InicioPageProps {
 }
 
 export function InicioPage({ cultos, eventos, onNavigate, onSelectEvento }: InicioPageProps) {
-  const proximos = buildOrderedUpcomingItems(cultos, eventos).slice(0, 4);
+  const proximos = buildOrderedUpcomingItems(cultos, eventos);
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">

@@ -7,6 +7,7 @@ import {
 } from '../data/store';
 import { isVideoMediaSrc } from '../services/githubSync';
 import type { EventoCategoria, EventoFilter, EventoItem } from '../types';
+import { sortEventosByMostRecent } from '../utils/dateSort';
 import { MediaImage } from '../components/MediaImage';
 
 interface EventosPageProps {
@@ -34,8 +35,9 @@ function getCategoryIcon(categoria: EventoCategoria) {
 export function EventosPage({ eventos, onSelectEvento }: EventosPageProps) {
   const [filter, setFilter] = useState<EventoFilter>('todas');
 
-  const filtered =
-    filter === 'todas' ? eventos : eventos.filter((ev) => ev.categoria === filter);
+  const filtered = sortEventosByMostRecent(
+    filter === 'todas' ? eventos : eventos.filter((ev) => ev.categoria === filter)
+  );
 
   return (
     <section aria-labelledby="titulo-eventos" className="flex flex-col gap-5">
