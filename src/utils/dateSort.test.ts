@@ -6,6 +6,7 @@ import {
   formatRelativeDayLabel,
   getDiffDaysFromToday,
   parseSpanishDate,
+  sortCultosByEarliest,
   sortEventosByMostRecent,
 } from './dateSort';
 
@@ -137,4 +138,23 @@ test('getDiffDaysFromToday and formatRelativeDayLabel produce accurate values', 
   assert.equal(formatRelativeDayLabel(5), 'En 5 días');
   assert.equal(formatRelativeDayLabel(-1), null);
   assert.equal(formatRelativeDayLabel(null), null);
+});
+
+test('sortCultosByEarliest orders cultos ascending (day 1 before day 10) with undated items last', () => {
+  const cultos = [
+    makeCulto('day10', '10 de enero de 2027'),
+    makeCulto('nodate1', 'Por definir'),
+    makeCulto('day3', 'Domingo 3 de enero del 2027'),
+    makeCulto('dec29', 'Martes 29 de diciembre del 2026'),
+    makeCulto('day1-a', 'Viernes 1 de enero de 2027'),
+    makeCulto('day2', 'sabado 2 de enero de 2027'),
+    makeCulto('day1-b', '1 de enero del 2027'),
+    makeCulto('nodate2', ''),
+  ];
+
+  const sorted = sortCultosByEarliest(cultos, REF_TODAY);
+  assert.deepEqual(
+    sorted.map((c) => c.id),
+    ['dec29', 'day1-a', 'day1-b', 'day2', 'day3', 'day10', 'nodate1', 'nodate2']
+  );
 });

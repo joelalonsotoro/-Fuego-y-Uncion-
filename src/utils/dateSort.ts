@@ -215,6 +215,34 @@ export function sortEventosByMostRecent(
 }
 
 /**
+ * Returns all cultos ordered by parsed date ascending (earliest date first, e.g. day 1 before day 10).
+ * Cultos without a recognizable date appear at the end in their original order.
+ * Ties preserve original array order.
+ */
+export function sortCultosByEarliest(
+  cultos: CultoItem[],
+  referenceNow: Date = new Date()
+): CultoItem[] {
+  return cultos
+    .map((culto, index) => {
+      const parsed = parseSpanishDate(culto.fecha, referenceNow);
+      return {
+        culto,
+        index,
+        timestamp: parsed ? parsed.getTime() : null,
+      };
+    })
+    .sort((a, b) => {
+      if (a.timestamp === null && b.timestamp === null) return a.index - b.index;
+      if (a.timestamp === null) return 1;
+      if (b.timestamp === null) return -1;
+      if (a.timestamp !== b.timestamp) return a.timestamp - b.timestamp;
+      return a.index - b.index;
+    })
+    .map((entry) => entry.culto);
+}
+
+/**
  * Returns cultos and eventos starting from today onward (diffDays >= 0),
  * ordered ascending by date (today first, then closest upcoming dates).
  * Past items (diffDays < 0) and items without a recognizable date are excluded.

@@ -1,10 +1,25 @@
 {
-  "updatedAt": "2027-01-02T04:39:56.556Z",
+  "updatedAt": "2027-01-02T04:02:15.864Z",
   "cultos": [
+    {
+      "id": "item_1798862535863",
+      "nombre": "Jóvenes",
+      "fecha": "Martes 29 de diciembre del 2026",
+      "hora": "8:00 PM",
+      "partes": [
+        {
+          "nombre": "Joel",
+          "rol": "Drama"
+        }
+      ],
+      "mediaSrc": "",
+      "mediaName": "",
+      "mediaLink": ""
+    },
     {
       "id": "item_1798864736739",
       "nombre": "Segundo ayuno",
-      "fecha": "Sábado 2 de enero",
+      "fecha": "Domingo 3 de enero del 2027",
       "hora": "8:00 AM",
       "partes": [
         {
@@ -19,7 +34,7 @@
     {
       "id": "item_1798858533775",
       "nombre": "Ayuno de inicio de Año",
-      "fecha": "Viernes 1 de enero",
+      "fecha": "sabado 2 de enero de 2027",
       "hora": "8:00 AM",
       "partes": [
         {

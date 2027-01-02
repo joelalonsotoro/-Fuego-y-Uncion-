@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import { getItemLinks } from '../data/store';
 import type { CultoItem, RouteKey } from '../types';
+import { sortCultosByEarliest } from '../utils/dateSort';
 
 interface CultosPageProps {
   cultos: CultoItem[];
@@ -8,6 +9,8 @@ interface CultosPageProps {
 }
 
 export function CultosPage({ cultos, onNavigate }: CultosPageProps) {
+  const orderedCultos = sortCultosByEarliest(cultos);
+
   return (
     <section aria-labelledby="titulo-cultos" className="flex flex-col gap-5">
       <div className="flex items-baseline justify-between gap-4 px-1">
@@ -42,7 +45,7 @@ export function CultosPage({ cultos, onNavigate }: CultosPageProps) {
         </div>
       ) : (
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-          {cultos.map((culto) => {
+          {orderedCultos.map((culto) => {
             const links = getItemLinks(culto);
             return (
               <article
